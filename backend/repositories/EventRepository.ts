@@ -90,6 +90,8 @@ export class EventRepository {
       title: row.title,
       subtitle: row.subtitle,
       eventDate: row.event_date,
+      dateTbc: row.date_tbc ?? false,
+      timeTbc: row.time_tbc ?? false,
       ratingAverage: row.rating_average,
       ratingCount: row.rating_count,
       statusId: row.status_id,
@@ -118,6 +120,8 @@ export class EventRepository {
     if (event.title !== undefined) row.title = event.title;
     if (event.subtitle !== undefined) row.subtitle = event.subtitle;
     if (event.eventDate !== undefined) row.event_date = event.eventDate;
+    if (event.dateTbc !== undefined) row.date_tbc = !!event.dateTbc;
+    if (event.timeTbc !== undefined) row.time_tbc = !!event.timeTbc;
     if (event.ratingAverage !== undefined) row.rating_average = event.ratingAverage;
     if (event.ratingCount !== undefined) row.rating_count = event.ratingCount;
     if (event.statusId !== undefined) row.status_id = event.statusId;

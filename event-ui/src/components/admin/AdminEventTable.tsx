@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { allStatuses, getCategoryLabel, getVisibilityLabel } from "@/lib/lookups";
-import { formatDateShort } from "@/lib/format";
+import { eventDateShortText } from "@/lib/format";
 import { RatingBadge } from "../events/RatingBadge";
 import { Loader2, CheckCircle2 } from "lucide-react";
 
@@ -93,7 +93,7 @@ export function AdminEventTable({ events: initialEvents }: AdminEventTableProps)
                   {event.title}
                 </Link>
               </TableCell>
-              <TableCell>{formatDateShort(event.eventDate)}</TableCell>
+              <TableCell>{eventDateShortText(event)}</TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
                   <Select

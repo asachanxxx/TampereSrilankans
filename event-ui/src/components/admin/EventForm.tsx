@@ -49,9 +49,10 @@ export function EventForm({ event, onSaved }: Props) {
   const [f, setF] = useState({
     title: event?.title ?? "",
     subtitle: event?.subtitle ?? "",
-    date: event?.eventDate ?? start.date,
-    startTime: start.time,
-    endTime: end.time,
+    date: event?.dateTbc ? "" : event?.eventDate ?? start.date,
+    month: (event?.eventDate ?? start.date).slice(0, 7),
+    startTime: event?.timeTbc || event?.dateTbc ? "" : start.time,
+    endTime: event?.timeTbc || event?.dateTbc ? "" : end.time,
     locationName: event?.locationName ?? "",
     city: event?.city ?? "Tampere",
     coverImageUrl: event?.coverImageUrl ?? "",
@@ -72,6 +73,8 @@ export function EventForm({ event, onSaved }: Props) {
     deadlineDays: numText(pay?.paymentDeadlineDays ?? 7),
     notes: pay?.notes ?? "",
   });
+  const [dateTbc, setDateTbc] = useState(!!event?.dateTbc);
+  const [timeTbc, setTimeTbc] = useState(!!event?.timeTbc);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -89,16 +92,20 @@ export function EventForm({ event, onSaved }: Props) {
 
   function build(): Partial<Event> {
     if (!f.title.trim()) throw new Error("Title is required");
-    if (!f.date) throw new Error("Date is required");
-    if (!f.startTime) throw new Error("Start time is required");
+    // Date not fixed: only the month is known; the 1st keeps events in order.
+    const eventDate = dateTbc ? (f.month ? `${f.month}-01` : "") : f.date;
+    if (!eventDate) throw new Error(dateTbc ? "Month is required" : "Date is required");
+    const timeKnown = !dateTbc && !timeTbc;
+    if (timeKnown && !f.startTime) throw new Error("Start time is required");
     if (!f.shortDescription.trim()) throw new Error("Short description is required");
     if (!f.description.trim()) throw new Error("Description is required");
     if (!f.organizerName.trim()) throw new Error("Organizer is required");
 
-    const startAt = new Date(`${f.date}T${f.startTime}`);
+    // The database needs a start time; noon is stored when the time is not fixed.
+    const startAt = new Date(`${eventDate}T${timeKnown ? f.startTime : "12:00"}`);
     let endAt: Date | null = null;
-    if (f.endTime) {
-      endAt = new Date(`${f.date}T${f.endTime}`);
+    if (timeKnown && f.endTime) {
+      endAt = new Date(`${eventDate}T${f.endTime}`);
       // An end time earlier than the start means the event runs past midnight.
       if (endAt <= startAt) endAt.setDate(endAt.getDate() + 1);
     }
@@ -133,7 +140,9 @@ export function EventForm({ event, onSaved }: Props) {
     return {
       title: f.title.trim(),
       subtitle: f.subtitle.trim() || clear,
-      eventDate: f.date,
+      eventDate,
+      dateTbc,
+      timeTbc: !timeKnown,
       startAt: startAt.toISOString(),
       endAt: endAt ? endAt.toISOString() : clear,
       locationName: f.locationName.trim() || clear,
@@ -185,6 +194,22 @@ export function EventForm({ event, onSaved }: Props) {
       <Input id={`ev-${k}`} {...input(k)} {...props} />
     </div>
   );
+  const tick = (checked: boolean, onChange: (v: boolean) => void, label: string) => (
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      <input
+        type="checkbox"
+        className="h-4 w-4 accent-primary"
+        checked={checked}
+        disabled={saving}
+        onChange={(e) => {
+          onChange(e.target.checked);
+          setSaved(false);
+          setError("");
+        }}
+      />
+      {label}
+    </label>
+  );
   const choice = (k: "statusId" | "categoryId" | "visibilityId", label: string, items: { id: string; label: string }[]) => (
     <div className="space-y-1.5">
       <Label>{label}</Label>
@@ -206,10 +231,25 @@ export function EventForm({ event, onSaved }: Props) {
         <CardContent className="grid gap-4 md:grid-cols-2">
           {field("title", "Title *", { required: true, maxLength: 200 })}
           {field("subtitle", "Subtitle")}
-          {field("date", "Date *", { type: "date", required: true })}
-          <div className="grid grid-cols-2 gap-3">
-            {field("startTime", "Starts *", { type: "time", required: true })}
-            {field("endTime", "Ends", { type: "time" })}
+          <div className="space-y-2">
+            {dateTbc
+              ? field("month", "Month *", { type: "month", required: true })
+              : field("date", "Date *", { type: "date", required: true })}
+            {tick(dateTbc, setDateTbc, "Date not fixed yet (only the month is shown)")}
+          </div>
+          <div className="space-y-2">
+            {dateTbc || timeTbc ? (
+              <div className="space-y-1.5">
+                <Label>Time</Label>
+                <p className="flex h-10 items-center text-sm text-muted-foreground">To be confirmed</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {field("startTime", "Starts *", { type: "time", required: true })}
+                {field("endTime", "Ends", { type: "time" })}
+              </div>
+            )}
+            {!dateTbc && tick(timeTbc, setTimeTbc, "Time not fixed yet")}
           </div>
           {field("locationName", "Place")}
           {field("city", "City")}

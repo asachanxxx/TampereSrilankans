@@ -1,6 +1,6 @@
 import { Calendar, Clock, MapPin, Building } from "lucide-react";
 import { Event } from "@/models/event";
-import { formatDate, formatTimeRange } from "@/lib/format";
+import { eventDateText, eventTimeText } from "@/lib/format";
 
 type EventMetaRowProps = {
   event: Event;
@@ -32,20 +32,24 @@ export function EventMetaRow({ event }: EventMetaRowProps) {
   return (
     <div className="grid grid-cols-1 gap-5 rounded-md border bg-surface-low p-5 sm:grid-cols-2">
       <MetaItem icon={Calendar} label="Date">
-        {formatDate(event.eventDate)}
+        {eventDateText(event)}
       </MetaItem>
 
       <MetaItem icon={Clock} label="Time">
-        {formatTimeRange(event.startAt, event.endAt)}
+        {eventTimeText(event)}
       </MetaItem>
 
-      {(event.locationName || event.city) && (
-        <MetaItem icon={MapPin} label="Location">
-          {event.locationName}
-          {event.locationName && event.city && <br />}
-          {event.city}
-        </MetaItem>
-      )}
+      <MetaItem icon={MapPin} label="Location">
+        {event.locationName || event.city ? (
+          <>
+            {event.locationName}
+            {event.locationName && event.city && <br />}
+            {event.city}
+          </>
+        ) : (
+          "To be confirmed"
+        )}
+      </MetaItem>
 
       <MetaItem icon={Building} label="Organizer">
         {event.organizerName}

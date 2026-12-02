@@ -10,7 +10,9 @@ export type Event = {
   title: string;
   subtitle?: string;
 
-  eventDate: string;     // ISO date (e.g., "2026-02-17")
+  eventDate: string;     // ISO date (e.g., "2026-02-17"); when dateTbc, only the month counts
+  dateTbc?: boolean;     // date not fixed yet: show "May 2027 · date to be confirmed"
+  timeTbc?: boolean;     // time not fixed yet: show "To be confirmed"
   
   // Database fields for rating
   ratingAverage?: number;  // 0..5 - stored in DB

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Event } from "@/models/event";
 import { getCategoryLabel, getStatusLabel } from "@/lib/lookups";
-import { formatDateShort, formatTime } from "@/lib/format";
+import { eventDateShortText, eventStartTimeText } from "@/lib/format";
 import { RatingBadge } from "./RatingBadge";
 import { ArrowRight, MapPin } from "lucide-react";
 
@@ -64,8 +64,8 @@ export function EventCard({ event, href }: EventCardProps) {
         <div className="flex flex-1 flex-col gap-2 p-6">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs uppercase tracking-wide text-primary tabular-nums">
-              {formatDateShort(event.eventDate)}
-              {event.startAt && ` · ${formatTime(event.startAt)}`}
+              {eventDateShortText(event)}
+              {eventStartTimeText(event) && ` · ${eventStartTimeText(event)}`}
             </span>
             <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
               {getCategoryLabel(event.categoryId)}

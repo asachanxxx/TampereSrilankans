@@ -4,7 +4,7 @@ import { TicketRepository } from '@backend/repositories/TicketRepository';
 import { EventRepository } from '@backend/repositories/EventRepository';
 import { RegistrationRepository } from '@backend/repositories/RegistrationRepository';
 import { buildWhatsAppMessage } from '@/lib/emailService';
-import { formatDate } from '@/lib/format';
+import { eventDateText } from '@/lib/format';
 import { requireOrganizer } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const message = buildWhatsAppMessage({
       toName: ticket.issuedToName,
       eventTitle: event.title,
-      eventDate: formatDate(event.eventDate),
+      eventDate: eventDateText(event),
       locationName: event.locationName ?? '',
       city: event.city ?? '',
       ticketNumber: ticket.ticketNumber,

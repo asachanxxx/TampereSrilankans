@@ -60,6 +60,8 @@ CREATE TABLE events (
   title                TEXT NOT NULL,
   subtitle             TEXT,
   event_date           DATE NOT NULL,
+  date_tbc             BOOLEAN NOT NULL DEFAULT false,  -- only the month of event_date is known
+  time_tbc             BOOLEAN NOT NULL DEFAULT false,  -- start/end time not known yet
   rating_average       NUMERIC(3,2) CHECK (rating_average >= 0 AND rating_average <= 5),
   rating_count         INTEGER DEFAULT 0 CHECK (rating_count >= 0),
   status_id            TEXT NOT NULL,
