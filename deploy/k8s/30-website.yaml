@@ -1,0 +1,58 @@
+# The website. Image tag is set in README.md step 1; change it here when you push a new one.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: website
+  namespace: tampere-site
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: website
+  template:
+    metadata:
+      labels:
+        app: website
+        db-access: "true"
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: website
+          image: ghcr.io/asachanxxx/tampere-site:1
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: APP_URL
+              value: https://tampere.37-27-151-74.sslip.io
+            - name: KEYCLOAK_ISSUER
+              value: https://auth.37-27-151-74.sslip.io/realms/tampere
+            - name: KEYCLOAK_CLIENT_ID
+              value: tampere-site
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: tampere-site, key: DATABASE_URL } }
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: tampere-keycloak, key: CLIENT_SECRET } }
+            - name: SESSION_SECRET
+              valueFrom: { secretKeyRef: { name: tampere-site, key: SESSION_SECRET } }
+          readinessProbe:
+            httpGet: { path: /api/config, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { memory: 128Mi, cpu: 50m }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: website
+  namespace: tampere-site
+spec:
+  selector:
+    app: website
+  ports:
+    - port: 80
+      targetPort: http

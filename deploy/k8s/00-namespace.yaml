@@ -1,0 +1,5 @@
+# Own namespace, separate from OperIQ.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tampere-site

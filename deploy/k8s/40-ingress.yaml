@@ -1,0 +1,46 @@
+# Public addresses. First test with letsencrypt-staging; switch to letsencrypt-prod when it works.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: tampere-site
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tampere-site
+  namespace: tampere-site
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+    traefik.ingress.kubernetes.io/router.middlewares: tampere-site-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - tampere.37-27-151-74.sslip.io
+        - auth.37-27-151-74.sslip.io
+      secretName: tampere-site-tls
+  rules:
+    - host: tampere.37-27-151-74.sslip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: website, port: { number: 80 } }
+    # Keycloak: only the login pages, not the admin console
+    - host: auth.37-27-151-74.sslip.io
+      http:
+        paths:
+          - path: /realms/tampere/
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { number: 8080 } }
+          - path: /resources/
+            pathType: Prefix
+            backend:
+              service: { name: keycloak, port: { number: 8080 } }

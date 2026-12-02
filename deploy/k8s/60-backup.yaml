@@ -1,0 +1,59 @@
+# Daily database dump at 03:00, kept 14 days on its own disk.
+# Copy them off the server regularly, see README.md.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+  namespace: tampere-site
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: tampere-site
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            db-access: "true"
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: postgres:17
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  d=$(date +%Y-%m-%d)
+                  for db in tampere keycloak; do
+                    pg_dump -h postgres -U postgres -Fc "$db" > "/backups/$db-$d.dump"
+                  done
+                  find /backups -name '*.dump' -mtime +14 -delete
+                  ls -lh /backups
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: tampere-db, key: POSTGRES_PASSWORD } }
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              resources:
+                requests: { memory: 64Mi, cpu: 20m }
+                limits: { memory: 256Mi }
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backups

@@ -1,0 +1,89 @@
+# Small Keycloak for staff login. Only /realms and /resources are public (see 40-ingress.yaml);
+# the admin console is reached through a tunnel, see README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: tampere-site
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+        db-access: "true"
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.7.4
+          args: ["start", "--import-realm"]
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000
+          env:
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: jdbc:postgresql://postgres:5432/keycloak
+            - name: KC_DB_USERNAME
+              value: keycloak
+            - name: KC_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: tampere-db, key: KEYCLOAK_DB_PASSWORD } }
+            - name: KC_HOSTNAME
+              value: https://auth.37-27-151-74.sslip.io
+            - name: KC_HOSTNAME_ADMIN
+              value: http://localhost:8090
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: tampere-keycloak, key: ADMIN_PASSWORD } }
+            - name: JAVA_OPTS_KC_HEAP
+              value: "-Xms128m -Xmx384m"
+            # Filled into the realm file on first import
+            - name: TAMPERE_APP_URL
+              value: https://tampere.37-27-151-74.sslip.io
+            - name: TAMPERE_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: tampere-keycloak, key: CLIENT_SECRET } }
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+          startupProbe:
+            httpGet: { path: /health/started, port: management }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 10
+          resources:
+            requests: { memory: 512Mi, cpu: 100m }
+            limits: { memory: 768Mi }
+      volumes:
+        - name: realm
+          configMap:
+            name: tampere-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: tampere-site
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - port: 8080
+      targetPort: http
