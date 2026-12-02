@@ -7,8 +7,8 @@ Everything runs in its own namespace `tampere-site`. OperIQ's namespace `operiq`
 under `/opt/operiq` are never touched. Secrets are never stored in these files; they are created
 on the server with `kubectl create secret` (DEPLOYMENT.md section 4).
 
-- Website: https://tampere.37-27-151-74.sslip.io (image `ghcr.io/asachanxxx/tampere-site:<N>`, tag in `30-website.yaml`)
-- Staff login (Keycloak): https://auth.37-27-151-74.sslip.io (admin console only through an SSH tunnel)
+- Website: https://www.tamperesrilankans.fi (image `ghcr.io/asachanxxx/tampere-site:<N>`, tag in `30-website.yaml`)
+- Staff login (Keycloak): https://auth.tamperesrilankans.fi (admin console only through an SSH tunnel)
 - Certificate: Let's Encrypt `letsencrypt-prod`
 - Memory limits: website 512Mi, Keycloak 768Mi, PostgreSQL 512Mi, backup job 256Mi
 - Backups: daily at 03:00, both databases, kept 14 days on the disk `postgres-backups`

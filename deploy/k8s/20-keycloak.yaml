@@ -37,7 +37,7 @@ spec:
             - name: KC_DB_PASSWORD
               valueFrom: { secretKeyRef: { name: tampere-db, key: KEYCLOAK_DB_PASSWORD } }
             - name: KC_HOSTNAME
-              value: https://auth.37-27-151-74.sslip.io
+              value: https://auth.tamperesrilankans.fi
             - name: KC_HOSTNAME_ADMIN
               value: http://localhost:8090
             - name: KC_HTTP_ENABLED
@@ -54,7 +54,7 @@ spec:
               value: "-Xms128m -Xmx384m"
             # Filled into the realm file on first import
             - name: TAMPERE_APP_URL
-              value: https://tampere.37-27-151-74.sslip.io
+              value: https://www.tamperesrilankans.fi
             - name: TAMPERE_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: tampere-keycloak, key: CLIENT_SECRET } }
           volumeMounts:

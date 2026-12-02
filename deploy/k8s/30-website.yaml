@@ -28,9 +28,9 @@ spec:
               containerPort: 3000
           env:
             - name: APP_URL
-              value: https://tampere.37-27-151-74.sslip.io
+              value: https://www.tamperesrilankans.fi
             - name: KEYCLOAK_ISSUER
-              value: https://auth.37-27-151-74.sslip.io/realms/tampere
+              value: https://auth.tamperesrilankans.fi/realms/tampere
             - name: KEYCLOAK_CLIENT_ID
               value: tampere-site
             - name: DATABASE_URL

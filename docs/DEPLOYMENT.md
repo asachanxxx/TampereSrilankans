@@ -33,8 +33,8 @@ issue or a file in this repo.
 
 | Part | What it is | Address |
 |---|---|---|
-| Website | Next.js app, image `ghcr.io/asachanxxx/tampere-site:<N>` | https://tampere.37-27-151-74.sslip.io |
-| Keycloak | Staff login (only the login pages are public) | https://auth.37-27-151-74.sslip.io |
+| Website | Next.js app, image `ghcr.io/asachanxxx/tampere-site:<N>` | https://www.tamperesrilankans.fi |
+| Keycloak | Staff login (only the login pages are public) | https://auth.tamperesrilankans.fi |
 | PostgreSQL | Two databases: `tampere` (website) and `keycloak` | inside the cluster only |
 | Backup | Nightly dump of both databases at 03:00, kept 14 days | inside the cluster only |
 
@@ -52,9 +52,9 @@ issue or a file in this repo.
 | `50-network-policy.yaml` | Firewall inside the cluster: only Traefik reaches website/Keycloak; only website, Keycloak and backup reach PostgreSQL |
 | `60-backup.yaml` | Nightly backup job and its 2 GB disk `postgres-backups` |
 
-There is no domain yet. `sslip.io` is a free service that turns a name like
-`tampere.37-27-151-74.sslip.io` into the IP `37.27.151.74`, so we can get a real certificate
-without buying a domain. See [section 9](#9-move-to-a-real-domain) to switch later.
+Domain: `tamperesrilankans.fi` (DNS at Zone.fi): A records for `@`, `www` and `auth` point to
+`37.27.151.74`. `https://tamperesrilankans.fi` redirects to `https://www.tamperesrilankans.fi`.
+Before the domain we used the free `sslip.io` names; see [section 9](#9-move-to-a-real-domain) for how to change names.
 
 Memory: our part uses about 0.8 GB (Keycloak ~600 MB, PostgreSQL ~60 MB, website ~75 MB).
 Limits: website 512Mi, Keycloak 768Mi (Java heap max 384 MB), PostgreSQL 512Mi, backup job 256Mi.
@@ -227,8 +227,8 @@ Test from anywhere:
 
 ```bash
 # PC or Server
-curl -s -o /dev/null -w "%{http_code}\n" https://tampere.37-27-151-74.sslip.io
-curl -s -o /dev/null -w "%{http_code}\n" https://auth.37-27-151-74.sslip.io/realms/tampere/.well-known/openid-configuration
+curl -s -o /dev/null -w "%{http_code}\n" https://www.tamperesrilankans.fi
+curl -s -o /dev/null -w "%{http_code}\n" https://auth.tamperesrilankans.fi/realms/tampere/.well-known/openid-configuration
 ```
 
 Both should print `200`.
@@ -251,7 +251,7 @@ unset PW
 This is stored in the Keycloak database, so it survives restarts.
 
 Now create the first staff member ([section 5](#5-staff-accounts-keycloak)) and sign in at
-https://tampere.37-27-151-74.sslip.io/auth.
+https://www.tamperesrilankans.fi/auth.
 
 ---
 
@@ -316,7 +316,7 @@ When done, press Ctrl+C in window 1 and close both windows.
    Leave **Temporary** ON: they must choose their own password at the first sign-in.
 3. Tab **Role mapping > Assign role**. In the drop-down at the top choose **Realm roles**
    (not client roles). Tick `admin`, `moderator` or `organizer`. Click **Assign**.
-4. Send them the address https://tampere.37-27-151-74.sslip.io/auth and the temporary password
+4. Send them the address https://www.tamperesrilankans.fi/auth and the temporary password
    (by a different channel than the username, if possible).
 
 ### 5.3 Remove access
@@ -570,11 +570,11 @@ Wait for `READY True`. Then `kubectl -n tampere-site rollout restart deploy/webs
 (Let's Encrypt allows only a few production certificates per week for the same names, so do not
 repeat this in a loop.)
 
-**`curl https://auth.37-27-151-74.sslip.io/realms/tampere` gives 404.**
+**`curl https://auth.tamperesrilankans.fi/realms/tampere` gives 404.**
 Expected. Only paths under `/realms/tampere/` and `/resources/` are public. Test with:
 
 ```bash
-curl -sk -o /dev/null -w "%{http_code}\n" https://auth.37-27-151-74.sslip.io/realms/tampere/.well-known/openid-configuration
+curl -sk -o /dev/null -w "%{http_code}\n" https://auth.tamperesrilankans.fi/realms/tampere/.well-known/openid-configuration
 ```
 
 It should print `200`.

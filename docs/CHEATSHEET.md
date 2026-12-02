@@ -10,8 +10,8 @@ Never touch namespace `operiq` or `/opt/operiq`.
 ```bash
 kubectl -n tampere-site get pods,pvc,certificate
 kubectl -n tampere-site get events --sort-by=.lastTimestamp | tail -20
-curl -s -o /dev/null -w "%{http_code}\n" https://tampere.37-27-151-74.sslip.io
-curl -s -o /dev/null -w "%{http_code}\n" https://auth.37-27-151-74.sslip.io/realms/tampere/.well-known/openid-configuration
+curl -s -o /dev/null -w "%{http_code}\n" https://www.tamperesrilankans.fi
+curl -s -o /dev/null -w "%{http_code}\n" https://auth.tamperesrilankans.fi/realms/tampere/.well-known/openid-configuration
 ```
 
 Both curls should print `200`. (`/realms/tampere` without the rest gives 404 on purpose.)
@@ -74,7 +74,7 @@ kubectl -n tampere-site get secret tampere-keycloak -o jsonpath='{.data.ADMIN_PA
 
 `admin` = everything incl. events. `moderator`, `organizer` = tickets, payments, check-in.
 Remove access: turn off Enabled or unassign the role (works within 5 minutes).
-Staff sign in at https://tampere.37-27-151-74.sslip.io/auth.
+Staff sign in at https://www.tamperesrilankans.fi/auth.
 
 ## Backups (Server)
 
