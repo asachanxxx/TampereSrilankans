@@ -133,6 +133,7 @@ export default function AdminUsersPage() {
                               day: "numeric",
                               month: "short",
                               year: "numeric",
+                              timeZone: "Europe/Helsinki",
                             })
                           : "—"}
                       </TableCell>

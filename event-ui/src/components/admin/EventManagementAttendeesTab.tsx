@@ -21,7 +21,7 @@ import {
   Pencil,
   RefreshCw,
 } from "lucide-react";
-import { formatDateShort } from "@/lib/format";
+import { formatTimestampDateShort } from "@/lib/format";
 import type { Registration } from "@/models/registration";
 import { AttendeeEditDialog } from "./AttendeeEditDialog";
 
@@ -195,7 +195,7 @@ export function EventManagementAttendeesTab({ eventId, isAdmin }: Props) {
                       )}
                       <span className="flex items-center gap-1">
                         <CalendarDays className="h-3 w-3" />
-                        {formatDateShort(reg.registeredAt)}
+                        {formatTimestampDateShort(reg.registeredAt)}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 pt-1">

@@ -159,7 +159,7 @@ export class TicketService {
         ? (() => {
             const d = new Date();
             d.setDate(d.getDate() + (instructions!.paymentDeadlineDays ?? 7));
-            return d.toLocaleDateString('fi-FI');
+            return d.toLocaleDateString('fi-FI', { timeZone: 'Europe/Helsinki' });
           })()
         : '',
       bank_name: instructions?.bankName,
@@ -232,7 +232,7 @@ export class TicketService {
         ? (() => {
             const d = new Date();
             d.setDate(d.getDate() + (instructions!.paymentDeadlineDays ?? 7));
-            return d.toLocaleDateString('fi-FI');
+            return d.toLocaleDateString('fi-FI', { timeZone: 'Europe/Helsinki' });
           })()
         : '',
       bank_name: instructions?.bankName,

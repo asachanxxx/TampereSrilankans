@@ -17,7 +17,7 @@ import {
   RefreshCw,
   BellRing,
 } from "lucide-react";
-import { formatDateShort } from "@/lib/format";
+import { formatTimestampDateShort } from "@/lib/format";
 import { type Ticket as TicketModel, type TicketStage, deriveTicketStage } from "@/models/ticket";
 import { type EventPaymentInstructions } from "@/models/event";
 import ticketStatuses from "@/config/ticket-statuses.json";
@@ -349,12 +349,12 @@ export function EventManagementAllTicketsTab({ eventId, paymentInstructions }: P
                       {ticket.assignedAt && (
                         <span className="flex items-center gap-1">
                           <CalendarDays className="h-3 w-3" />
-                          Assigned {formatDateShort(ticket.assignedAt)}
+                          Assigned {formatTimestampDateShort(ticket.assignedAt)}
                         </span>
                       )}
-                      {ticket.paymentSentAt && <span>Sent {formatDateShort(ticket.paymentSentAt)}</span>}
-                      {ticket.paidAt && <span>Paid {formatDateShort(ticket.paidAt)}</span>}
-                      {ticket.boardedAt && <span>Boarded {formatDateShort(ticket.boardedAt)}</span>}
+                      {ticket.paymentSentAt && <span>Sent {formatTimestampDateShort(ticket.paymentSentAt)}</span>}
+                      {ticket.paidAt && <span>Paid {formatTimestampDateShort(ticket.paidAt)}</span>}
+                      {ticket.boardedAt && <span>Boarded {formatTimestampDateShort(ticket.boardedAt)}</span>}
                     </div>
                   )}
                 </CardContent>

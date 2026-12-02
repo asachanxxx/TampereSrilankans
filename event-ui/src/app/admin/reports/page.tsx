@@ -108,7 +108,7 @@ function downloadPDF(filename: string, title: string, headers: string[], rows: s
 
 function formatDateTime(iso: string): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+  return new Date(iso).toLocaleString([], { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Helsinki" });
 }
 
 // ─── Table data builders ──────────────────────────────────────────────────────

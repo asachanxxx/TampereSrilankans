@@ -1,4 +1,13 @@
 // Date formatting utilities
+//
+// Two kinds of values:
+// - Date-only strings "YYYY-MM-DD" (eventDate). new Date("2027-05-12") is UTC midnight,
+//   so these are formatted in UTC to keep the calendar day unchanged.
+// - Real timestamps (startAt, endAt, registeredAt, paidAt, ...). These are shown in
+//   Finnish time, set explicitly because the server runs in UTC.
+export const DISPLAY_TIME_ZONE = "Europe/Helsinki";
+
+/** Date-only value ("YYYY-MM-DD"), e.g. "May 12, 2027" */
 export function formatDate(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleDateString("en-US", {
@@ -9,16 +18,18 @@ export function formatDate(dateString: string): string {
   });
 }
 
+/** Time of a timestamp in Finnish time, e.g. "8:10 AM" */
 export function formatTime(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-    timeZone: "UTC",
+    timeZone: DISPLAY_TIME_ZONE,
   });
 }
 
+/** Date-only value ("YYYY-MM-DD"), e.g. "May 12, 2027" (short month) */
 export function formatDateShort(dateString: string): string {
   const date = new Date(dateString);
   return date.toLocaleDateString("en-US", {
@@ -26,6 +37,17 @@ export function formatDateShort(dateString: string): string {
     day: "numeric",
     year: "numeric",
     timeZone: "UTC",
+  });
+}
+
+/** Calendar day of a timestamp in Finnish time, e.g. "May 12, 2027" (short month) */
+export function formatTimestampDateShort(dateString: string): string {
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: DISPLAY_TIME_ZONE,
   });
 }
 

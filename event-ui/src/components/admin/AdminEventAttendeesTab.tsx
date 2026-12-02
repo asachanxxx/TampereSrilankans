@@ -18,7 +18,7 @@ import {
   CalendarDays,
   UserX,
 } from "lucide-react";
-import { formatDateShort } from "@/lib/format";
+import { formatTimestampDateShort } from "@/lib/format";
 import type { Registration } from "@/models/registration";
 
 interface Props {
@@ -242,7 +242,7 @@ function AttendeeCard({ registration: r }: { registration: Registration }) {
               </Badge>
               <span className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
                 <CalendarDays className="h-3.5 w-3.5" />
-                {formatDateShort(r.registeredAt)}
+                {formatTimestampDateShort(r.registeredAt)}
               </span>
             </div>
 

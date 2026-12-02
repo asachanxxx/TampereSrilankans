@@ -96,7 +96,7 @@ export default function BoardStatsPage() {
           </h1>
           {lastRefreshed && (
             <p className="text-xs text-muted-foreground mt-1">
-              Last updated: {lastRefreshed.toLocaleTimeString()} · auto-refreshes every 30s
+              Last updated: {lastRefreshed.toLocaleTimeString([], { timeZone: "Europe/Helsinki" })} · auto-refreshes every 30s
             </p>
           )}
         </div>
@@ -242,7 +242,7 @@ export default function BoardStatsPage() {
                           <p className="text-xs font-mono text-muted-foreground">{item.ticketNumber}</p>
                         </div>
                         <p className="text-xs text-muted-foreground shrink-0">
-                          {new Date(item.boardedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          {new Date(item.boardedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Helsinki" })}
                         </p>
                       </div>
                     ))}

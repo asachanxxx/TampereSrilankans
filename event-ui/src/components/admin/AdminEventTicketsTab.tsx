@@ -15,7 +15,7 @@ import {
   Check,
   TicketX,
 } from "lucide-react";
-import { formatDateShort } from "@/lib/format";
+import { formatTimestampDateShort } from "@/lib/format";
 import { type Ticket as TicketModel, type TicketStage, deriveTicketStage } from "@/models/ticket";
 import ticketStatuses from "@/config/ticket-statuses.json";
 
@@ -266,7 +266,7 @@ function TicketCard({ ticket: t }: { ticket: TicketModel }) {
               {/* Date */}
               <span className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
                 <CalendarDays className="h-3.5 w-3.5" />
-                {formatDateShort(t.issuedAt)}
+                {formatTimestampDateShort(t.issuedAt)}
               </span>
             </div>
 
@@ -284,22 +284,22 @@ function TicketCard({ ticket: t }: { ticket: TicketModel }) {
               {t.assignedToId && (
                 <span className="flex items-center gap-1">
                   <UserCheck className="h-3.5 w-3.5 text-blue-500" />
-                  Assigned {t.assignedAt ? formatDateShort(t.assignedAt) : ""}
+                  Assigned {t.assignedAt ? formatTimestampDateShort(t.assignedAt) : ""}
                 </span>
               )}
               {t.paymentSentAt && (
                 <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  ↗ Payment sent {formatDateShort(t.paymentSentAt)}
+                  ↗ Payment sent {formatTimestampDateShort(t.paymentSentAt)}
                 </span>
               )}
               {t.paidAt && (
                 <span className="flex items-center gap-1 text-green-600 dark:text-green-400">
-                  ✓ Paid {formatDateShort(t.paidAt)}
+                  ✓ Paid {formatTimestampDateShort(t.paidAt)}
                 </span>
               )}
               {t.boardedAt && (
                 <span className="flex items-center gap-1 text-purple-600 dark:text-purple-400">
-                  ✓ Boarded {formatDateShort(t.boardedAt)}
+                  ✓ Boarded {formatTimestampDateShort(t.boardedAt)}
                 </span>
               )}
             </div>
