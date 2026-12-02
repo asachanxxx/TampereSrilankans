@@ -13,8 +13,11 @@ import type { RegistrationFormProps } from "../types";
 /**
  * "Default" registration form design: personal details, family details
  * (children names and ages), hidden meal preferences, and data consent.
- * Every answer has its own column in event_registrations, so it sends no extraAnswers.
+ * Answers go to their own columns in event_registrations, except the
+ * "moved to Finland in 2025 or later" tick box, which goes in extraAnswers.
  */
+const MOVED_TO_FINLAND_2025 = "Moved to Finland 2025 or later";
+
 export function DefaultRegistrationForm({
   childrenAgeThreshold,
   submitting: loading,
@@ -36,6 +39,8 @@ export function DefaultRegistrationForm({
     otherPreferences: "",
     consentToStorePersonalData: false,
   });
+
+  const [movedToFinland2025, setMovedToFinland2025] = useState(false);
 
   const setField = <K extends keyof RegistrationFormData>(key: K, value: RegistrationFormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -70,7 +75,10 @@ export function DefaultRegistrationForm({
       return;
     }
 
-    onSubmit(formData);
+    onSubmit({
+      ...formData,
+      extraAnswers: { [MOVED_TO_FINLAND_2025]: movedToFinland2025 },
+    });
   };
 
   return (
@@ -124,6 +132,17 @@ export function DefaultRegistrationForm({
             required
           />
           <p className="text-xs text-muted-foreground">Must start with +358 (Finland) or +94 (Sri Lanka)</p>
+        </div>
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="movedToFinland2025"
+            checked={movedToFinland2025}
+            onCheckedChange={(checked) => setMovedToFinland2025(checked === true)}
+            disabled={loading}
+          />
+          <Label htmlFor="movedToFinland2025" className="cursor-pointer leading-relaxed">
+            I moved to Finland in 2025 or later
+          </Label>
         </div>
       </section>
 
