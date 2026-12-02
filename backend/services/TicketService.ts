@@ -153,7 +153,7 @@ export class TicketService {
       event_name: eventRow?.title ?? 'Event',
       ticket_number: updatedTicket.ticketNumber,
       amount: hasInstructions
-        ? `${instructions!.currency} ${instructions!.amountPerPerson.toFixed(2)}`
+        ? amountText(instructions!)
         : '',
       due_date: hasInstructions
         ? (() => {
@@ -226,7 +226,7 @@ export class TicketService {
       event_name: eventRow?.title ?? 'Event',
       ticket_number: ticket.ticketNumber,
       amount: hasInstructions
-        ? `${instructions!.currency} ${instructions!.amountPerPerson.toFixed(2)}`
+        ? amountText(instructions!)
         : '',
       due_date: hasInstructions
         ? (() => {
@@ -289,7 +289,7 @@ export class TicketService {
       event_name: eventRow?.title ?? 'Event',
       ticket_number: ticket.ticketNumber,
       amount: instructions
-        ? `${instructions.currency} ${instructions.amountPerPerson.toFixed(2)}`
+        ? amountText(instructions)
         : '',
       due_date: '',
       bank_name: instructions?.bankName,
@@ -409,11 +409,18 @@ export class TicketService {
 // Helper: build payment breakdown string
 // ---------------------------------------------------------------------------
 
+/** Amount for payment messages; "to be confirmed" while the event price is not fixed. */
+function amountText(instructions: EventPaymentInstructions): string {
+  if (instructions.priceTbc) return 'to be confirmed';
+  return `${instructions.currency} ${instructions.amountPerPerson.toFixed(2)}`;
+}
+
 function buildPaymentBreakdown(
   registration: Registration | null,
   instructions: EventPaymentInstructions | null
 ): string | undefined {
   if (!instructions || !registration) return undefined;
+  if (instructions.priceTbc) return undefined;
 
   const adultPrice = instructions.adultTicketPrice;
   const childPrice = instructions.childTicketPrice;

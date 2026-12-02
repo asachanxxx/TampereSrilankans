@@ -82,4 +82,6 @@ export type EventPaymentInstructions = {
   adultTicketPrice?: number;
   /** Ticket price per child over 7 (e.g. 6 for EUR 6.00). Used to compute payment breakdown. */
   childTicketPrice?: number;
+  /** Price not fixed yet: the site shows "Price to be confirmed" and prices are left empty. */
+  priceTbc?: boolean;
 };

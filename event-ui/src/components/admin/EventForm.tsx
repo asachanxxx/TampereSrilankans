@@ -68,8 +68,8 @@ export function EventForm({ event, onSaved }: Props) {
     visibilityId: event?.visibilityId ?? "public",
     // An unknown (removed) design shows, and is saved, as the default one
     registrationFormId: resolveRegistrationFormId(event?.registrationFormId),
-    adultPrice: numText(pay?.adultTicketPrice ?? pay?.amountPerPerson),
-    childPrice: numText(pay?.childTicketPrice),
+    adultPrice: pay?.priceTbc ? "" : numText(pay?.adultTicketPrice ?? pay?.amountPerPerson),
+    childPrice: pay?.priceTbc ? "" : numText(pay?.childTicketPrice),
     currency: pay?.currency ?? "EUR",
     bankName: pay?.bankName ?? "",
     iban: pay?.iban ?? "",
@@ -80,6 +80,7 @@ export function EventForm({ event, onSaved }: Props) {
   });
   const [dateTbc, setDateTbc] = useState(!!event?.dateTbc);
   const [timeTbc, setTimeTbc] = useState(!!event?.timeTbc);
+  const [priceTbc, setPriceTbc] = useState(!!pay?.priceTbc);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -121,8 +122,9 @@ export function EventForm({ event, onSaved }: Props) {
       if (!isFinite(n) || n < 0) throw new Error(`${label} must be a number`);
       return n;
     };
-    const adult = price("Adult price", f.adultPrice);
-    const child = price("Child price", f.childPrice);
+    // Price not fixed: prices are left empty and the site shows "Price to be confirmed".
+    const adult = priceTbc ? undefined : price("Adult price", f.adultPrice);
+    const child = priceTbc ? undefined : price("Child price", f.childPrice);
     const days = Number(f.deadlineDays || "7");
     if (!Number.isInteger(days) || days < 0) throw new Error("Payment deadline must be whole days");
 
@@ -138,6 +140,7 @@ export function EventForm({ event, onSaved }: Props) {
       notes: f.notes.trim() || undefined,
       adultTicketPrice: adult,
       childTicketPrice: child,
+      priceTbc: priceTbc || undefined,
     };
 
     // null empties a field that had a value before
@@ -297,10 +300,20 @@ export function EventForm({ event, onSaved }: Props) {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">Prices and payment</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="grid grid-cols-3 gap-3 md:col-span-2">
-            {field("adultPrice", "Adult price", { inputMode: "decimal", placeholder: "9" })}
-            {field("childPrice", "Child price (over age limit)", { inputMode: "decimal", placeholder: "6" })}
-            {field("currency", "Currency", { maxLength: 3 })}
+          <div className="space-y-2 md:col-span-2">
+            {priceTbc ? (
+              <div className="space-y-1.5">
+                <Label>Prices</Label>
+                <p className="flex h-10 items-center text-sm text-muted-foreground">To be confirmed</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                {field("adultPrice", "Adult price", { inputMode: "decimal", placeholder: "9" })}
+                {field("childPrice", "Child price (over age limit)", { inputMode: "decimal", placeholder: "6" })}
+                {field("currency", "Currency", { maxLength: 3 })}
+              </div>
+            )}
+            {tick(priceTbc, setPriceTbc, "Price not fixed yet")}
           </div>
           {field("bankName", "Bank")}
           {field("iban", "IBAN")}

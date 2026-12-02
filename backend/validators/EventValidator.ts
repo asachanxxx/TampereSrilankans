@@ -189,6 +189,9 @@ export class EventValidator {
         throw new ValidationError(`${k} must be a number from 0 to 10000`, 'paymentInstructions');
       }
     }
+    if (p.priceTbc !== undefined && typeof p.priceTbc !== 'boolean') {
+      throw new ValidationError('priceTbc must be true or false', 'paymentInstructions');
+    }
     if (!Number.isInteger(p.paymentDeadlineDays) || p.paymentDeadlineDays < 0 || p.paymentDeadlineDays > 365) {
       throw new ValidationError('Payment deadline must be 0 to 365 days', 'paymentInstructions');
     }

@@ -26,6 +26,7 @@ function formatPrice(amount: number, currency: string) {
 function priceLabel(event: Event): string | null {
   const p = event.paymentInstructions;
   if (!p) return null;
+  if (p.priceTbc) return "Price to be confirmed";
   const currency = p.currency || "EUR";
   const parts: string[] = [];
   if (typeof p.adultTicketPrice === "number") parts.push(`Adult ${formatPrice(p.adultTicketPrice, currency)}`);
