@@ -42,7 +42,7 @@ export default function PublicTicketPage({ params }: { params: { ticketNumber: s
   if (loading) {
     return (
       <PublicLayout>
-        <div className="container mx-auto max-w-md px-4 py-16 flex justify-center">
+        <div className="mx-auto max-w-md px-4 py-16 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       </PublicLayout>
@@ -52,9 +52,9 @@ export default function PublicTicketPage({ params }: { params: { ticketNumber: s
   if (notFound || !ticket) {
     return (
       <PublicLayout>
-        <div className="container mx-auto max-w-md px-4 py-16 text-center space-y-4">
-          <TicketX className="h-12 w-12 text-muted-foreground mx-auto" />
-          <h1 className="text-xl font-semibold">Ticket Not Found</h1>
+        <div className="mx-auto max-w-md px-4 py-16 text-center space-y-4">
+          <TicketX className="h-12 w-12 text-muted-foreground mx-auto" aria-hidden="true" />
+          <h1 className="font-display text-2xl font-semibold">Ticket Not Found</h1>
           <p className="text-muted-foreground text-sm">
             No ticket was found for this link. Please check your email for the correct link,
             or contact the event organizer.
@@ -68,16 +68,16 @@ export default function PublicTicketPage({ params }: { params: { ticketNumber: s
 
   return (
     <PublicLayout>
-      <div className="container mx-auto max-w-md px-4 py-12">
+      <div className="mx-auto max-w-md px-4 py-12">
         {/* Confirmed banner */}
-        <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400 mb-6">
-          <TicketCheck className="h-5 w-5" />
-          <span className="font-medium">Valid Ticket</span>
+        <div className="mx-auto mb-6 flex w-fit items-center justify-center gap-2 rounded-full border border-emerald-700/30 bg-emerald-50 px-4 py-1.5 text-emerald-800">
+          <TicketCheck className="h-5 w-5" aria-hidden="true" />
+          <span className="text-sm font-semibold">Valid Ticket</span>
         </div>
 
-        <Card>
+        <Card className="rounded-md shadow-none">
           <CardHeader>
-            <CardTitle className="text-center">{event?.title ?? "Event Ticket"}</CardTitle>
+            <CardTitle className="text-center font-display text-2xl font-semibold leading-8">{event?.title ?? "Event Ticket"}</CardTitle>
             {event && (
               <p className="text-center text-sm text-muted-foreground">
                 {formatDateShort(event.event_date)}
@@ -87,21 +87,21 @@ export default function PublicTicketPage({ params }: { params: { ticketNumber: s
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <div className="text-sm font-medium text-muted-foreground">Ticket Number</div>
-              <div className="font-mono text-sm mt-1">{ticket.ticketNumber}</div>
+              <div className="font-mono text-xs uppercase tracking-wide text-ochre">Ticket Number</div>
+              <div className="mt-1 font-mono text-base tracking-wider">{ticket.ticketNumber}</div>
             </div>
 
             <Separator />
 
             <div>
-              <div className="text-sm font-medium text-muted-foreground">Issued To</div>
+              <div className="font-mono text-xs uppercase tracking-wide text-ochre">Issued To</div>
               <div className="text-sm mt-1">{ticket.issuedToName}</div>
             </div>
 
             <Separator />
 
             <div>
-              <div className="text-sm font-medium text-muted-foreground mb-3">QR Code</div>
+              <div className="mb-3 font-mono text-xs uppercase tracking-wide text-ochre">QR Code</div>
               <TicketQRCode ticketNumber={ticket.ticketNumber} eventId={ticket.eventId} />
               <p className="text-xs text-muted-foreground text-center mt-2">
                 Show this code at the event entrance

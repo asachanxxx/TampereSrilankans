@@ -1,71 +1,109 @@
 import Link from "next/link";
 import { Event } from "@/models/event";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { getCategoryLabel, getStatusLabel } from "@/lib/lookups";
-import { formatDateShort } from "@/lib/format";
+import { formatDateShort, formatTime } from "@/lib/format";
 import { RatingBadge } from "./RatingBadge";
-import { MapPin, Calendar } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 
 type EventCardProps = {
   event: Event;
   href: string;
 };
 
+function formatPrice(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("en-IE", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${amount} ${currency}`;
+  }
+}
+
+/** Price line from the event's own payment settings, or null when none is set. */
+function priceLabel(event: Event): string | null {
+  const p = event.paymentInstructions;
+  if (!p) return null;
+  const currency = p.currency || "EUR";
+  const parts: string[] = [];
+  if (typeof p.adultTicketPrice === "number") parts.push(`Adult ${formatPrice(p.adultTicketPrice, currency)}`);
+  if (typeof p.childTicketPrice === "number") parts.push(`Child ${formatPrice(p.childTicketPrice, currency)}`);
+  if (parts.length === 0 && typeof p.amountPerPerson === "number" && p.amountPerPerson > 0) {
+    parts.push(`${formatPrice(p.amountPerPerson, currency)} / person`);
+  }
+  return parts.length ? parts.join(" · ") : null;
+}
+
 export function EventCard({ event, href }: EventCardProps) {
+  const location = [event.locationName, event.city].filter(Boolean).join(" · ");
+  const price = priceLabel(event);
+
   return (
-    <Link href={href}>
-      <Card className="h-full transition-all duration-200 hover:shadow-md hover:border-primary/30 cursor-pointer group">
-        {/* Cover Image or Gradient */}
-        <div className="h-48 w-full rounded-t-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-background overflow-hidden">
+    <Link
+      href={href}
+      className="group block h-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <article className="flex h-full flex-col overflow-hidden rounded-md border bg-card text-card-foreground transition-colors duration-200 group-hover:border-input">
+        {/* Cover image or gradient */}
+        <div className="aspect-video w-full overflow-hidden bg-gradient-to-br from-primary/25 via-gold/15 to-secondary">
           {event.coverImageUrl ? (
             <img
               src={`${event.coverImageUrl}?v=${Date.now()}`}
               alt={event.title}
-              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-200"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="h-full w-full flex items-center justify-center text-6xl font-bold text-primary/10">
+            <div className="flex h-full w-full items-center justify-center font-display text-6xl font-semibold text-primary/20" aria-hidden="true">
               {event.title[0]}
             </div>
           )}
         </div>
 
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap gap-2 mb-2">
-            <Badge variant="secondary">{getStatusLabel(event.statusId)}</Badge>
-            <Badge variant="outline">{getCategoryLabel(event.categoryId)}</Badge>
+        <div className="flex flex-1 flex-col gap-2 p-6">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs uppercase tracking-wide text-primary tabular-nums">
+              {formatDateShort(event.eventDate)}
+              {event.startAt && ` · ${formatTime(event.startAt)}`}
+            </span>
+            <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
+              {getCategoryLabel(event.categoryId)}
+            </span>
           </div>
-          <h3 className="text-xl font-semibold tracking-tight line-clamp-2 group-hover:text-primary transition-colors">
+
+          <h3 className="font-display text-xl font-semibold leading-7 text-foreground line-clamp-2 group-hover:text-primary transition-colors">
             {event.title}
           </h3>
-        </CardHeader>
 
-        <CardContent className="space-y-2">
-          <p className="text-sm text-muted-foreground line-clamp-2">
+          {location && (
+            <p className="flex items-center gap-1 text-sm text-muted-foreground">
+              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{location}</span>
+            </p>
+          )}
+
+          <p className="text-[15px] leading-6 text-muted-foreground line-clamp-2">
             {event.shortDescription}
           </p>
 
-          <div className="flex items-center gap-4 text-sm text-muted-foreground pt-2">
-            <div className="flex items-center gap-1">
-              <Calendar className="h-4 w-4" />
-              <span>{formatDateShort(event.eventDate)}</span>
-            </div>
-            {event.city && (
-              <div className="flex items-center gap-1">
-                <MapPin className="h-4 w-4" />
-                <span>{event.city}</span>
-              </div>
-            )}
-          </div>
-
           {event.rating && (
-            <div className="pt-2">
+            <div className="pt-1">
               <RatingBadge rating={event.rating} />
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t border-border/60 px-6 pb-5 pt-3">
+          <span className="font-mono text-xs text-foreground tabular-nums">
+            {price ?? getStatusLabel(event.statusId)}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary-hover">
+            View event
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        </div>
+      </article>
     </Link>
   );
 }

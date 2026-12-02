@@ -91,7 +91,7 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
   if (eventLoading) {
     return (
       <PublicLayout>
-        <div className="container mx-auto max-w-xl px-4 py-16 flex justify-center">
+        <div className="mx-auto max-w-xl px-4 py-16 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       </PublicLayout>
@@ -238,11 +238,11 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
           </DialogContent>
         </Dialog>
 
-        <div className="container mx-auto max-w-xl px-4 py-16 text-center space-y-6">
+        <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-6">
           <div className="flex justify-center">
-            <CheckCircle2 className="h-16 w-16 text-green-500" />
+            <CheckCircle2 className="h-16 w-16 text-emerald-700" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold">You&apos;re registered!</h1>
+          <h1 className="font-display text-headline-sm text-foreground">You&apos;re registered!</h1>
           <p className="text-muted-foreground">
             Your registration for <span className="font-medium text-foreground">{event!.title}</span> was successful.
           </p>
@@ -263,20 +263,21 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
 
   return (
     <PublicLayout>
-      <div className="container mx-auto max-w-2xl px-4 py-8">
+      <div className="mx-auto max-w-2xl px-4 py-8 lg:py-12">
         {event.coverImageUrl && (
-          <div className="w-full rounded-xl overflow-hidden mb-6 max-h-48">
+          <div className="mb-6 w-full overflow-hidden rounded-md border bg-card p-2">
             <img
               src={`${event.coverImageUrl}?v=${Date.now()}`}
               alt={event.title}
-              className="w-full h-48 object-cover"
+              className="h-48 w-full rounded object-cover"
             />
           </div>
         )}
 
-        <Card className="shadow-md">
+        <Card className="rounded-md shadow-none">
           <CardHeader>
-            <CardTitle>{event?.title} Registration</CardTitle>
+            <span className="eyebrow">Registration</span>
+            <CardTitle className="font-display text-2xl font-semibold leading-8 text-balance">{event?.title} Registration</CardTitle>
             <CardDescription asChild>
               <div>
                 <p className="whitespace-pre-line text-sm text-muted-foreground">{event.description}</p>
@@ -334,10 +335,10 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
             <form onSubmit={handleSubmit} className="space-y-8">
               {/* Personal Details */}
               <section className="space-y-4">
-                <div className="border-l-4 border-blue-500 pl-4">
+                <div className="border-l-4 border-primary pl-4">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <User className="h-4 w-4 text-blue-500" />
-                    <h3 className="font-semibold text-base">Personal Details</h3>
+                    <User className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-semibold">Personal Details</h3>
                   </div>
                   <p className="text-xs text-muted-foreground">Your contact information for this registration</p>
                 </div>
@@ -386,10 +387,10 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
 
               {/* Family Details */}
               <section className="space-y-4">
-                <div className="border-l-4 border-emerald-500 pl-4">
+                <div className="border-l-4 border-primary pl-4">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <Users className="h-4 w-4 text-emerald-500" />
-                    <h3 className="font-semibold text-base">Family Details</h3>
+                    <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-semibold">Family Details</h3>
                   </div>
                   <p className="text-xs text-muted-foreground">Spouse / partner and children accompanying you</p>
                 </div>
@@ -521,10 +522,10 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
               {/* Meal Preferences — hidden, defaults (0) submitted silently */}
               {false && (
               <section className="space-y-4">
-                <div className="border-l-4 border-amber-500 pl-4">
+                <div className="border-l-4 border-gold pl-4">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <UtensilsCrossed className="h-4 w-4 text-amber-500" />
-                    <h3 className="font-semibold text-base">Meal Preferences</h3>
+                    <UtensilsCrossed className="h-4 w-4 text-ochre" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-semibold">Meal Preferences</h3>
                   </div>
                   <p className="text-xs text-muted-foreground">Help us prepare the right meals for you</p>
                 </div>
@@ -579,10 +580,10 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
 
               {/* Consent */}
               <section className="space-y-4">
-                <div className="border-l-4 border-zinc-400 pl-4">
+                <div className="border-l-4 border-input pl-4">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <ShieldCheck className="h-4 w-4 text-zinc-500" />
-                    <h3 className="font-semibold text-base">Data Consent</h3>
+                    <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <h3 className="font-display text-lg font-semibold">Data Consent</h3>
                   </div>
                   <p className="text-xs text-muted-foreground">Required to complete your registration</p>
                 </div>
@@ -607,7 +608,7 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
 
               {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                <Button type="submit" className="flex-1" disabled={loading}>
+                <Button type="submit" className="flex-1 hover:bg-primary-hover" disabled={loading}>
                   {loading ? "Submitting..." : "Complete Registration"}
                 </Button>
                 <Button

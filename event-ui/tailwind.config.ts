@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss"
+import { fontFamily } from "tailwindcss/defaultTheme"
 
 const config = {
   darkMode: ["class"],
@@ -18,7 +19,21 @@ const config = {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", ...fontFamily.sans],
+        display: ["var(--font-display)", "Georgia", ...fontFamily.serif],
+        mono: ["var(--font-mono)", ...fontFamily.mono],
+      },
+      fontSize: {
+        "display-lg": ["3.25rem", { lineHeight: "3.625rem", letterSpacing: "-0.0625rem", fontWeight: "600" }],
+        "display-sm": ["2rem", { lineHeight: "2.375rem", letterSpacing: "-0.03125rem", fontWeight: "600" }],
+        "headline-lg": ["2.25rem", { lineHeight: "2.75rem", letterSpacing: "-0.03125rem", fontWeight: "600" }],
+        "headline-sm": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.015625rem", fontWeight: "600" }],
+      },
       colors: {
+        "surface-low": "hsl(var(--surface-low))",
+        gold: "hsl(var(--gold))",
+        ochre: "hsl(var(--ochre))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -27,6 +42,7 @@ const config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          hover: "hsl(var(--primary-hover))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",

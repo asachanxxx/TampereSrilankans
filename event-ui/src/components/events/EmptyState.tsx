@@ -12,10 +12,10 @@ export function EmptyState({
   icon,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-      {icon || <CalendarX className="h-16 w-16 text-muted-foreground/40 mb-4" />}
-      <h3 className="text-lg font-semibold mb-2">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-md">{description}</p>
+    <div className="flex flex-col items-center justify-center rounded-md border border-dashed bg-surface-low px-4 py-14 text-center">
+      {icon || <CalendarX className="mb-4 h-12 w-12 text-muted-foreground/50" aria-hidden="true" />}
+      <h3 className="mb-2 font-display text-xl font-semibold">{title}</h3>
+      <p className="max-w-md text-sm text-muted-foreground">{description}</p>
     </div>
   );
 }

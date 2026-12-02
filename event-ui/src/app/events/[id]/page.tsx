@@ -26,7 +26,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
   if (loading) {
     return (
       <PublicLayout>
-        <div className="container mx-auto max-w-6xl px-4 py-16 flex justify-center">
+        <div className="mx-auto max-w-7xl px-4 py-16 flex justify-center lg:px-8">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       </PublicLayout>
@@ -78,7 +78,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
           <p className="text-sm text-muted-foreground">
             Ready to join? No account is needed.
           </p>
-          <Button className="w-full" asChild>
+          <Button className="w-full hover:bg-primary-hover" asChild>
             <Link href={`/events/${params.id}/register`}>Register Now</Link>
           </Button>
         </>
@@ -94,7 +94,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
       {/* Ticketing Closed Banner */}
       {isTicketClosed && (
         <div className="bg-destructive text-destructive-foreground">
-          <div className="container mx-auto max-w-6xl px-4 py-3">
+          <div className="mx-auto max-w-7xl px-4 py-3 lg:px-8">
             <div className="flex items-center justify-center gap-2 text-sm font-medium">
               <TicketX className="h-4 w-4" />
               <span>Ticketing for this event is now closed</span>
@@ -103,8 +103,8 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
         </div>
       )}
 
-      <div className="container mx-auto max-w-6xl px-4 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
+        <div className="grid gap-8 lg:grid-cols-3 lg:gap-10">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-8">
             <EventDetailHeader event={event} />
@@ -113,9 +113,9 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
 
             {/* Registration Card - Mobile Only */}
             <div className="lg:hidden">
-              <Card>
+              <Card className="rounded-md shadow-none">
                 <CardHeader>
-                  <CardTitle>Registration</CardTitle>
+                  <CardTitle className="font-display text-xl font-semibold">Registration</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {renderRegistrationContent()}
@@ -124,11 +124,11 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
             </div>
 
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight mb-4">
+              <h2 className="mb-4 font-display text-headline-sm text-foreground">
                 {event.aboutSectionTitle || "About This Event"}
               </h2>
-              <div className="prose prose-slate max-w-none">
-                <p className="text-muted-foreground whitespace-pre-line">
+              <div className="max-w-prose">
+                <p className="whitespace-pre-line text-[17px] leading-7 text-muted-foreground">
                   {event.description}
                 </p>
               </div>
@@ -137,9 +137,9 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
 
           {/* Sidebar - Desktop Only */}
           <div className="hidden lg:block">
-            <Card className="sticky top-20">
+            <Card className="sticky top-24 rounded-md shadow-none">
               <CardHeader>
-                <CardTitle>Registration</CardTitle>
+                <CardTitle className="font-display text-xl font-semibold">Registration</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {renderRegistrationContent()}

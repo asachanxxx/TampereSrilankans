@@ -6,52 +6,50 @@ type EventMetaRowProps = {
   event: Event;
 };
 
+function MetaItem({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof Calendar;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-secondary">
+        <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+      </div>
+      <div>
+        <div className="font-mono text-xs uppercase tracking-wide text-ochre">{label}</div>
+        <div className="mt-0.5 text-sm text-foreground">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export function EventMetaRow({ event }: EventMetaRowProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-y">
-      <div className="flex items-start gap-3">
-        <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
-        <div>
-          <div className="text-sm font-medium">Date</div>
-          <div className="text-sm text-muted-foreground">
-            {formatDate(event.eventDate)}
-          </div>
-        </div>
-      </div>
+    <div className="grid grid-cols-1 gap-5 rounded-md border bg-surface-low p-5 sm:grid-cols-2">
+      <MetaItem icon={Calendar} label="Date">
+        {formatDate(event.eventDate)}
+      </MetaItem>
 
-      <div className="flex items-start gap-3">
-        <Clock className="h-5 w-5 text-muted-foreground mt-0.5" />
-        <div>
-          <div className="text-sm font-medium">Time</div>
-          <div className="text-sm text-muted-foreground">
-            {formatTimeRange(event.startAt, event.endAt)}
-          </div>
-        </div>
-      </div>
+      <MetaItem icon={Clock} label="Time">
+        {formatTimeRange(event.startAt, event.endAt)}
+      </MetaItem>
 
       {(event.locationName || event.city) && (
-        <div className="flex items-start gap-3">
-          <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
-          <div>
-            <div className="text-sm font-medium">Location</div>
-            <div className="text-sm text-muted-foreground">
-              {event.locationName}
-              {event.locationName && event.city && <br />}
-              {event.city}
-            </div>
-          </div>
-        </div>
+        <MetaItem icon={MapPin} label="Location">
+          {event.locationName}
+          {event.locationName && event.city && <br />}
+          {event.city}
+        </MetaItem>
       )}
 
-      <div className="flex items-start gap-3">
-        <Building className="h-5 w-5 text-muted-foreground mt-0.5" />
-        <div>
-          <div className="text-sm font-medium">Organizer</div>
-          <div className="text-sm text-muted-foreground">
-            {event.organizerName}
-          </div>
-        </div>
-      </div>
+      <MetaItem icon={Building} label="Organizer">
+        {event.organizerName}
+      </MetaItem>
     </div>
   );
 }

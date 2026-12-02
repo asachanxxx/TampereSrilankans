@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { EventListGrid } from "@/components/events/EventListGrid";
@@ -24,6 +26,11 @@ export default function HomePage() {
       .finally(() => setEventsLoading(false));
   }, []);
 
+  // Real count of events that are coming up (registration open or opening soon)
+  const upcomingCount = allEvents.filter(
+    (e) => e.statusId === "upcoming" || e.statusId === "ongoing"
+  ).length;
+
   // Filter events
   let filteredEvents = allEvents.filter((event) =>
     selectedCategory === "all" ? true : event.categoryId === selectedCategory
@@ -44,7 +51,7 @@ export default function HomePage() {
       const bDate = new Date(b.eventDate).getTime();
       const aDiff = aDate - now;
       const bDiff = bDate - now;
-      
+
       // Show upcoming events first (positive diff), then sort by proximity
       if (aDiff >= 0 && bDiff < 0) return -1;
       if (aDiff < 0 && bDiff >= 0) return 1;
@@ -57,93 +64,147 @@ export default function HomePage() {
     document.getElementById("events")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const stats = [
+    { value: "300+", label: "Members" },
+    { value: "10", label: "Gatherings" },
+    { value: eventsLoading ? "–" : String(upcomingCount), label: "Upcoming events" },
+  ];
+
   return (
     <PublicLayout>
-      {/* Hero Section */}
-      <section className="relative py-16 md:py-24 overflow-hidden">
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="/images/hero-background.jpg" 
-            alt="" 
-            className="w-full h-full object-cover"
-          />
-          {/* Overlay for text readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/70 to-background"></div>
-        </div>
-        
-        {/* Content */}
-        <div className="container mx-auto max-w-6xl px-4 text-center relative z-10">
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
-            Discover Amazing Events
-          </h1>
-          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Find concerts, workshops, sports events, and community gatherings near you.
-            Create unforgettable memories.
-          </p>
-          <Button size="lg" onClick={scrollToEvents}>
-            Browse Events
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
+      {/* Split hero */}
+      <section className="mx-auto max-w-7xl px-4 py-12 lg:px-8 lg:py-16">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Copy */}
+          <div className="flex flex-col gap-6 lg:col-span-6">
+            <div className="inline-flex items-center gap-2 self-start rounded-full border bg-secondary px-3 py-1">
+              <span className="h-2 w-2 rounded-full bg-gold" aria-hidden="true" />
+              <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                Sri Lankan community · Tampere
+              </span>
+            </div>
+
+            <h1 className="font-display text-display-sm text-foreground text-balance lg:text-display-lg">
+              Discover Amazing Events
+            </h1>
+            <p className="max-w-prose text-[17px] leading-7 text-muted-foreground text-pretty">
+              Find concerts, workshops, sports events, and community gatherings near you.
+              Create unforgettable memories.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button size="lg" onClick={scrollToEvents} className="px-6 hover:bg-primary-hover">
+                Browse Events
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Button>
+              <Button size="lg" variant="outline" asChild className="border-border bg-card px-5 hover:bg-surface-low">
+                <Link href="/about">About Our Association</Link>
+              </Button>
+            </div>
+
+            {/* Community snapshot */}
+            <dl className="mt-2 grid grid-cols-3 gap-4 border-t pt-6 sm:gap-6">
+              {stats.map((s) => (
+                <div key={s.label} className="flex flex-col gap-1">
+                  <dt className="order-2 text-[13px] font-medium leading-5 text-muted-foreground">{s.label}</dt>
+                  <dd className="order-1 font-display text-[26px] font-medium leading-8 text-primary tabular-nums">
+                    {s.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* Framed media */}
+          <div className="lg:col-span-6">
+            <figure className="rounded-md border bg-card p-2">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-secondary">
+                <Image
+                  src="/images/about-section.jpg"
+                  alt="Dancers in red and gold costumes performing outdoors in the snow, with the Sri Lankan and Finnish flags behind them"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 600px, 100vw"
+                  className="object-cover"
+                />
+              </div>
+            </figure>
+          </div>
         </div>
       </section>
 
-      {/* Organization Section */}
-      <section id="about" className="py-16 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight mb-4">
-                About Sri Lankan Association in Tampere
-              </h2>
-              <p className="text-muted-foreground mb-6">
-                We're passionate about connecting people through exceptional experiences. 
+      {/* About (generic wording, details on /about) */}
+      <section id="about" className="border-y bg-surface-low py-16">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="order-2 lg:order-1 lg:col-span-6">
+              <div className="rounded-md border bg-card p-2">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-secondary">
+                  <Image
+                    src="/images/hero-background.jpg"
+                    alt="The Sri Lankan and Finnish flags side by side at a snowy lakeside"
+                    fill
+                    sizes="(min-width: 1024px) 600px, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="order-1 flex flex-col gap-6 lg:order-2 lg:col-span-6">
+              <div className="flex flex-col gap-2">
+                <span className="eyebrow">Our mission</span>
+                <h2 className="font-display text-headline-sm text-foreground text-balance lg:text-headline-lg">
+                  About Sri Lankan Association in Tampere
+                </h2>
+              </div>
+              <p className="max-w-prose text-[17px] leading-7 text-muted-foreground text-pretty">
+                We&apos;re passionate about connecting people through exceptional experiences.
                 Our association makes it easy to discover, register for, and manage your event attendance.
               </p>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
-                  <span>Curated selection of quality events</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
-                  <span>Easy registration and ticket management</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
-                  <span>Support local organizers and communities</span>
-                </li>
+              <ul className="flex flex-col gap-4">
+                {[
+                  "Curated selection of quality events",
+                  "Easy registration and ticket management",
+                  "Support local organizers and communities",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="text-[15px] text-foreground">{item}</span>
+                  </li>
+                ))}
               </ul>
-            </div>
-            <div className="rounded-2xl overflow-hidden aspect-video relative bg-gradient-to-br from-primary/20 to-primary/5">
-              <img 
-                src="/images/about-section.jpg" 
-                alt="Sri Lankan Association in Tampere" 
-                className="w-full h-full object-cover"
-              />
+              <Link
+                href="/about"
+                className="inline-flex items-center gap-1 self-start rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Read more about us
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Events Section */}
-      <section id="events" className="py-16">
-        <div className="container mx-auto max-w-6xl px-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-            <h2 className="text-3xl font-bold tracking-tight">Events</h2>
+      {/* Events */}
+      <section id="events" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 lg:px-8">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-1">
+              <span className="eyebrow">Community calendar</span>
+              <h2 className="font-display text-headline-sm text-foreground lg:text-headline-lg">Events</h2>
+            </div>
             <RatingSortDropdown value={sortBy} onChange={setSortBy} />
           </div>
 
-          <div className="mb-6">
-            <CategoryFilterPills
-              selectedCategory={selectedCategory}
-              onCategoryChange={setSelectedCategory}
-            />
-          </div>
+          <CategoryFilterPills
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+          />
 
           {eventsLoading ? (
             <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Loading events" />
             </div>
           ) : filteredEvents.length > 0 ? (
             <EventListGrid events={filteredEvents} />

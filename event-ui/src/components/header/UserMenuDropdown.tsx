@@ -31,9 +31,9 @@ export function UserMenuDropdown() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 focus:outline-none">
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border bg-surface-low py-1 pl-1 pr-1 sm:pr-4 transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
         <Avatar className="h-8 w-8">
-          <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+          <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">{initials}</AvatarFallback>
         </Avatar>
         <span className="hidden sm:inline text-sm font-medium">
           {profile.displayName}

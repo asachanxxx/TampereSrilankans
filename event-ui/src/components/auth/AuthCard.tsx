@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReactNode } from "react";
 
@@ -9,15 +11,24 @@ type AuthCardProps = {
 
 export function AuthCard({ children }: AuthCardProps) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 px-4 py-12">
-      <Card className="w-full max-w-md shadow-lg rounded-2xl">
+    <div className="min-h-screen flex items-center justify-center bg-surface-low px-4 py-12">
+      <Card className="w-full max-w-md rounded-md shadow-none">
         <CardHeader className="space-y-2 text-center">
-          <div className="flex justify-center mb-2">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-2xl font-bold text-primary">SL</span>
-            </div>
+          <div className="mb-2 flex justify-center">
+            <Link
+              href="/"
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Image
+                src="/images/logo.png"
+                alt="Sri Lankan Association in Tampere – back to home"
+                width={56}
+                height={56}
+                className="rounded-md"
+              />
+            </Link>
           </div>
-          <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
+          <CardTitle className="font-display text-2xl font-semibold">Welcome back</CardTitle>
           <CardDescription>Sri Lankan Association in Tampere</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

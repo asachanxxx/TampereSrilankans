@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { allCategories } from "@/lib/lookups";
+import { cn } from "@/lib/utils";
 
 type CategoryFilterPillsProps = {
   selectedCategory: string;
@@ -15,17 +15,26 @@ export function CategoryFilterPills({
   const categories = [{ id: "all", label: "All" }, ...allCategories];
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {categories.map((category) => (
-        <Badge
-          key={category.id}
-          variant={selectedCategory === category.id ? "default" : "outline"}
-          className="cursor-pointer hover:bg-primary/90 transition-colors"
-          onClick={() => onCategoryChange(category.id)}
-        >
-          {category.label}
-        </Badge>
-      ))}
+    <div role="group" aria-label="Filter events by category" className="flex flex-wrap gap-2">
+      {categories.map((category) => {
+        const selected = selectedCategory === category.id;
+        return (
+          <button
+            key={category.id}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onCategoryChange(category.id)}
+            className={cn(
+              "inline-flex items-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              selected
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:bg-surface-low hover:text-foreground"
+            )}
+          >
+            {category.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

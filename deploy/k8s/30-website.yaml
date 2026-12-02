@@ -22,7 +22,7 @@ spec:
         runAsUser: 1000   # the image's "node" user
       containers:
         - name: website
-          image: ghcr.io/asachanxxx/tampere-site:2
+          image: ghcr.io/asachanxxx/tampere-site:3
           ports:
             - name: http
               containerPort: 3000

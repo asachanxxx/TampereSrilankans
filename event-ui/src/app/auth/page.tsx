@@ -54,7 +54,7 @@ function StaffSignIn() {
     <AuthCard>
       <div className="space-y-6">
         <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="font-display text-xl font-semibold">
             Staff sign in
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ function StaffSignIn() {
           <p className="text-center text-sm text-destructive">{ERRORS[error] ?? ERRORS.failed}</p>
         )}
 
-        <Button className="w-full" asChild>
+        <Button className="w-full hover:bg-primary-hover" asChild>
           <a href="/api/auth/login">Sign in</a>
         </Button>
       </div>

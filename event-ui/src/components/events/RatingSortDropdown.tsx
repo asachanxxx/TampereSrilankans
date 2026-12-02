@@ -29,8 +29,8 @@ export function RatingSortDropdown({ value, onChange }: RatingSortDropdownProps)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
-          <ArrowUpDown className="h-4 w-4 mr-2" />
+        <Button variant="outline" size="sm" className="rounded-full border-border bg-card text-xs font-semibold hover:bg-surface-low">
+          <ArrowUpDown className="h-4 w-4 mr-1 text-primary" aria-hidden="true" />
           Sort: {sortLabels[value]}
         </Button>
       </DropdownMenuTrigger>

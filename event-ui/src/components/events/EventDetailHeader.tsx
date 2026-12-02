@@ -9,36 +9,40 @@ type EventDetailHeaderProps = {
 
 export function EventDetailHeader({ event }: EventDetailHeaderProps) {
   return (
-    <div className="space-y-4">
-      {/* Cover Banner */}
-      <div className="h-64 md:h-80 w-full rounded-2xl bg-gradient-to-br from-primary/30 via-primary/20 to-background overflow-hidden">
-        {event.coverImageUrl ? (
-          <img
-            src={`${event.coverImageUrl}?v=${Date.now()}`}
-            alt={event.title}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center">
-            <span className="text-9xl font-bold text-primary/10">
-              {event.title[0]}
-            </span>
-          </div>
-        )}
+    <div className="space-y-6">
+      {/* Cover banner in a light frame (design: framed media) */}
+      <div className="rounded-md border bg-card p-2">
+        <div className="aspect-[16/9] max-h-[26rem] w-full overflow-hidden rounded bg-gradient-to-br from-primary/30 via-gold/15 to-secondary">
+          {event.coverImageUrl ? (
+            <img
+              src={`${event.coverImageUrl}?v=${Date.now()}`}
+              alt={event.title}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center" aria-hidden="true">
+              <span className="font-display text-9xl font-semibold text-primary/15">
+                {event.title[0]}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Title and Badges */}
+      {/* Title and badges */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{getStatusLabel(event.statusId)}</Badge>
-          <Badge variant="outline">{getCategoryLabel(event.categoryId)}</Badge>
-          <Badge variant="outline">{getVisibilityLabel(event.visibilityId)}</Badge>
+          <Badge variant="secondary" className="font-semibold">{getStatusLabel(event.statusId)}</Badge>
+          <Badge variant="outline" className="bg-card">{getCategoryLabel(event.categoryId)}</Badge>
+          <Badge variant="outline" className="bg-card">{getVisibilityLabel(event.visibilityId)}</Badge>
         </div>
 
-        <h1 className="text-4xl font-bold tracking-tight">{event.title}</h1>
-        
+        <h1 className="font-display text-display-sm text-foreground text-balance lg:text-headline-lg">
+          {event.title}
+        </h1>
+
         {event.subtitle && (
-          <p className="text-xl text-muted-foreground">{event.subtitle}</p>
+          <p className="text-lg text-muted-foreground">{event.subtitle}</p>
         )}
 
         {event.rating && (

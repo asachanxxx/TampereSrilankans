@@ -2,28 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Palette from the "mainsite" design (uisketch/mainsite.html).
+ * Values are HSL triplets so the shadcn components (and the admin pages)
+ * pick them up through hsl(var(--token)).
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --background: 36 71% 97%; /* #FDF9F3 warm cream */
+    --foreground: 60 8% 10%; /* #1C1C18 */
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 60 8% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.75rem;
+    --popover-foreground: 60 8% 10%;
+    --primary: 347 100% 21%; /* #6C0018 deep maroon */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 352 66% 33%; /* #8C1D2C */
+    --secondary: 36 26% 93%; /* #F1EDE7 */
+    --secondary-foreground: 60 8% 10%;
+    --muted: 36 26% 93%; /* #F1EDE7 */
+    --muted-foreground: 0 14% 30%; /* #574141 */
+    --accent: 40 18% 90%; /* #EBE8E2 hover surface */
+    --accent-foreground: 60 8% 10%;
+    --destructive: 0 75% 42%; /* #BA1A1A */
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 32% 81%; /* #DEBFBF */
+    --input: 0 10% 49%; /* #8B7171, 3:1+ against white for form fields */
+    --ring: 38 100% 26%; /* #845400 dark ochre, visible focus ring */
+    --radius: 0.5rem;
+
+    /* Extra design tokens */
+    --surface-low: 36 38% 95%; /* #F7F3ED */
+    --gold: 36 63% 48%; /* #C88A2E decorative accent */
+    --ochre: 38 100% 26%; /* #845400 eyebrow / small label text */
   }
 }
 
@@ -32,6 +43,13 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer components {
+  /* Small uppercase mono label above section headings */
+  .eyebrow {
+    @apply font-mono text-xs font-medium uppercase tracking-[0.08em] text-ochre;
   }
 }

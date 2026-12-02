@@ -44,39 +44,40 @@ export default function EventsPage() {
 
   return (
     <PublicLayout>
-      <section className="py-12">
-        <div className="container mx-auto max-w-6xl px-4">
-          {/* Page header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold tracking-tight">Events</h1>
-            <p className="text-muted-foreground mt-1">
-              Discover upcoming events from the Sri Lankan Association in Tampere
-            </p>
-          </div>
-
-          {/* Controls */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <CategoryFilterPills
-              selectedCategory={selectedCategory}
-              onCategoryChange={setSelectedCategory}
-            />
-            <RatingSortDropdown value={sortBy} onChange={setSortBy} />
-          </div>
-
-          {/* Results */}
-          {loading ? (
-            <div className="flex justify-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : filtered.length > 0 ? (
-            <EventListGrid events={filtered} />
-          ) : (
-            <EmptyState
-              title="No events found"
-              description="Try adjusting your filters to see more events."
-            />
-          )}
+      {/* Page header */}
+      <section className="border-b bg-surface-low">
+        <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
+          <span className="eyebrow">Community calendar</span>
+          <h1 className="mt-1 font-display text-display-sm text-foreground lg:text-headline-lg">Events</h1>
+          <p className="mt-2 max-w-prose text-[17px] leading-7 text-muted-foreground">
+            Discover upcoming events from the Sri Lankan Association in Tampere
+          </p>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+        {/* Controls */}
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <CategoryFilterPills
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+          />
+          <RatingSortDropdown value={sortBy} onChange={setSortBy} />
+        </div>
+
+        {/* Results */}
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Loading events" />
+          </div>
+        ) : filtered.length > 0 ? (
+          <EventListGrid events={filtered} />
+        ) : (
+          <EmptyState
+            title="No events found"
+            description="Try adjusting your filters to see more events."
+          />
+        )}
       </section>
     </PublicLayout>
   );

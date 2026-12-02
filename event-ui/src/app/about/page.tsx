@@ -6,9 +6,9 @@ export default function AboutPage() {
   return (
     <PublicLayout>
       {/* Hero */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4 text-center">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
+      <section className="border-y bg-surface-low py-16">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8 text-center">
+          <h1 className="mb-4 font-display text-display-sm text-foreground text-balance lg:text-headline-lg">
             About Sri Lankan Association in Tampere
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -20,10 +20,10 @@ export default function AboutPage() {
 
       {/* Main content */}
       <section className="py-16">
-        <div className="container mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-3xl font-bold tracking-tight mb-4">Who We Are</h2>
+              <h2 className="mb-4 font-display text-headline-sm text-foreground lg:text-headline-lg">Who We Are</h2>
               <p className="text-muted-foreground mb-4">
                 We are a community organisation based in Tampere, Finland, dedicated
                 to bringing together Sri Lankans and friends of Sri Lanka living in
@@ -50,11 +50,11 @@ export default function AboutPage() {
                 </li>
               </ul>
             </div>
-            <div className="rounded-2xl overflow-hidden aspect-video relative bg-gradient-to-br from-primary/20 to-primary/5">
+            <div className="relative aspect-video overflow-hidden rounded-md border bg-card p-2">
               <img
                 src="/images/about-section.jpg"
                 alt="Sri Lankan Association in Tampere community"
-                className="w-full h-full object-cover"
+                className="h-full w-full rounded object-cover"
               />
             </div>
           </div>
@@ -62,34 +62,34 @@ export default function AboutPage() {
       </section>
 
       {/* Stats / highlights */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4">
+      <section className="border-y bg-surface-low py-16">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
             <div className="flex flex-col items-center gap-3">
-              <div className="rounded-full bg-primary/10 p-4">
+              <div className="rounded-md bg-secondary p-4">
                 <CalendarDays className="h-7 w-7 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold">Regular Events</h3>
+              <h3 className="font-display text-xl font-semibold">Regular Events</h3>
               <p className="text-muted-foreground text-sm">
                 Throughout the year we host cultural celebrations, sports days,
                 and social gatherings for the whole family.
               </p>
             </div>
             <div className="flex flex-col items-center gap-3">
-              <div className="rounded-full bg-primary/10 p-4">
+              <div className="rounded-md bg-secondary p-4">
                 <Users className="h-7 w-7 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold">Growing Community</h3>
+              <h3 className="font-display text-xl font-semibold">Growing Community</h3>
               <p className="text-muted-foreground text-sm">
                 Members from all backgrounds are welcome. Join a warm and
                 welcoming community right here in Tampere.
               </p>
             </div>
             <div className="flex flex-col items-center gap-3">
-              <div className="rounded-full bg-primary/10 p-4">
+              <div className="rounded-md bg-secondary p-4">
                 <Heart className="h-7 w-7 text-primary" />
               </div>
-              <h3 className="text-xl font-semibold">Volunteer-Run</h3>
+              <h3 className="font-display text-xl font-semibold">Volunteer-Run</h3>
               <p className="text-muted-foreground text-sm">
                 Every event is organised by passionate volunteers who care about
                 keeping our culture alive abroad.
@@ -101,21 +101,21 @@ export default function AboutPage() {
 
       {/* Organisation Details */}
       <section className="py-16">
-        <div className="container mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="text-center mb-10">
-            <h2 className="text-3xl font-bold tracking-tight mb-2">Organisation Details</h2>
+            <h2 className="mb-2 font-display text-headline-sm text-foreground lg:text-headline-lg">Organisation Details</h2>
             <p className="text-muted-foreground">Official information about our registered association</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
             {/* Official info card */}
-            <div className="rounded-2xl border bg-gradient-to-br from-background to-muted/30 p-6 space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4">
+            <div className="rounded-md border bg-card p-6 space-y-4">
+              <h3 className="eyebrow mb-4">
                 Official Information
               </h3>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Building2 className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -125,7 +125,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Flag className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -134,7 +134,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Hash className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -143,7 +143,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Globe className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -152,7 +152,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Calendar className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -166,7 +166,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <MapPin className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -178,13 +178,13 @@ export default function AboutPage() {
             </div>
 
             {/* Contact card */}
-            <div className="rounded-2xl border bg-gradient-to-br from-background to-muted/30 p-6 space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4">
+            <div className="rounded-md border bg-card p-6 space-y-4">
+              <h3 className="eyebrow mb-4">
                 Contact Information
               </h3>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Mail className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -198,7 +198,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <Phone className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -212,7 +212,7 @@ export default function AboutPage() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                  <div className="rounded-md bg-secondary p-2 shrink-0">
                     <MapPin className="h-4 w-4 text-primary" />
                   </div>
                   <div>
@@ -223,7 +223,7 @@ export default function AboutPage() {
               </div>
 
               {/* Quick contact CTA */}
-              <div className="mt-6 rounded-xl bg-primary/5 border border-primary/10 p-4 text-sm text-muted-foreground">
+              <div className="mt-6 rounded-md border bg-surface-low p-4 text-sm text-muted-foreground">
                 Interested in joining, volunteering, or sponsoring an event?{" "}
                 <a
                   href={`mailto:${org.contact.email}`}
@@ -239,9 +239,9 @@ export default function AboutPage() {
       </section>
 
       {/* Contact */}
-      <section className="py-16 bg-muted/30">
-        <div className="container mx-auto max-w-6xl px-4 text-center">
-          <h2 className="text-2xl font-bold mb-3">Get in Touch</h2>
+      <section className="border-y bg-surface-low py-16">
+        <div className="mx-auto max-w-7xl px-4 lg:px-8 text-center">
+          <h2 className="mb-3 font-display text-headline-sm text-foreground">Get in Touch</h2>
           <p className="text-muted-foreground max-w-lg mx-auto">
             Interested in joining, volunteering, or sponsoring an event? We'd love to
             hear from you. Reach out via our social media channels or email us directly.
