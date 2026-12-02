@@ -50,10 +50,10 @@ export default function AboutPage() {
                 </li>
               </ul>
             </div>
-            <div className="relative aspect-video overflow-hidden rounded-md border bg-card p-2">
+            <div className="relative aspect-square overflow-hidden rounded-md border bg-card p-2">
               <img
-                src="/images/about-section.jpg"
-                alt="Sri Lankan Association in Tampere community"
+                src="/images/about-page.jpg"
+                alt="Sri Lankan families sharing food and laughter at an outdoor table by the Tammerkoski rapids, with the Finlayson chimney and Näsinneula tower behind"
                 className="h-full w-full rounded object-cover"
               />
             </div>
