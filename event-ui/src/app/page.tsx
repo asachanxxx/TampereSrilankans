@@ -139,10 +139,10 @@ export default function HomePage() {
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="order-2 lg:order-1 lg:col-span-6">
               <div className="rounded-md border bg-card p-2">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-secondary">
+                <div className="relative aspect-square w-full overflow-hidden rounded bg-secondary">
                   <Image
-                    src="/images/hero-background.jpg"
-                    alt="The Sri Lankan and Finnish flags side by side at a snowy lakeside"
+                    src="/images/about-page.jpg"
+                    alt="Sri Lankan families sharing food and laughter at an outdoor table by the Tammerkoski rapids, with the Finlayson chimney and Näsinneula tower behind"
                     fill
                     sizes="(min-width: 1024px) 600px, 100vw"
                     className="object-cover"
