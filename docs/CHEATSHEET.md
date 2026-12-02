@@ -136,6 +136,15 @@ kubectl -n tampere-site exec -it postgres-0 -- psql -U postgres -d tampere
 
 Type `\q` to leave. Be careful: changes are immediate and there is no undo.
 
+## Database updates (Server)
+
+Run a new `deploy/db/00X_*.sql` file once (002 = event TBC, 003 = registration forms); safe to run again:
+
+```bash
+cd ~/tampere-site && git pull
+kubectl -n tampere-site exec -i statefulset/postgres -- psql -U postgres -d tampere -v ON_ERROR_STOP=1 < deploy/db/003_registration_forms.sql
+```
+
 ## Remove everything (Server)
 
 Take a backup and copy it to your PC first. This deletes all data:

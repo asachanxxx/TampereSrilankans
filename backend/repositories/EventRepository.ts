@@ -107,6 +107,7 @@ export class EventRepository {
       aboutSectionTitle: row.about_section_title,
       organizerName: row.organizer_name,
       createdAt: row.created_at,
+      registrationFormId: row.registration_form_id ?? 'default',
       paymentInstructions: row.payment_instructions ?? null,
     };
   }
@@ -136,6 +137,7 @@ export class EventRepository {
     if (event.description !== undefined) row.description = event.description;
     if (event.aboutSectionTitle !== undefined) row.about_section_title = event.aboutSectionTitle;
     if (event.organizerName !== undefined) row.organizer_name = event.organizerName;
+    if (event.registrationFormId !== undefined) row.registration_form_id = event.registrationFormId;
     if (event.paymentInstructions !== undefined) {
       row.payment_instructions =
         event.paymentInstructions === null ? null : JSON.stringify(event.paymentInstructions);

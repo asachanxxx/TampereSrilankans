@@ -24,6 +24,7 @@ import {
 import { formatTimestampDateShort } from "@/lib/format";
 import type { Registration } from "@/models/registration";
 import { AttendeeEditDialog } from "./AttendeeEditDialog";
+import { ExtraAnswersList } from "./ExtraAnswersList";
 
 interface Props {
   eventId: string;
@@ -224,6 +225,7 @@ export function EventManagementAttendeesTab({ eventId, isAdmin }: Props) {
                         </Badge>
                       )}
                     </div>
+                    <ExtraAnswersList answers={reg.extraAnswers} />
                   </div>
 
                   {/* Admin edit button */}

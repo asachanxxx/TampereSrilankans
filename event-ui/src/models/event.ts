@@ -42,6 +42,9 @@ export type Event = {
   organizerName: string;
   createdAt?: string; // ISO datetime - when event was created
 
+  // Registration form design id from src/forms/registry.ts (default: "default")
+  registrationFormId?: string;
+
   // -------------------------------------------------------
   // Payment instructions (configured per event by organizer/admin)
   // -------------------------------------------------------

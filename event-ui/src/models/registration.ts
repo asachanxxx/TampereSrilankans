@@ -31,7 +31,14 @@ export type Registration = {
   kidsMealCount: number;
   otherPreferences?: string;
   consentToStorePersonalData: boolean;
+  extraAnswers?: ExtraAnswers | null;
 };
+
+/**
+ * Answers from a registration form design that have no column of their own.
+ * Stored as JSONB in event_registrations.extra_answers.
+ */
+export type ExtraAnswers = Record<string, string | number | boolean>;
 
 export type RegistrationFormData = {
   fullName: string;
@@ -47,4 +54,5 @@ export type RegistrationFormData = {
   kidsMealCount?: number;
   otherPreferences?: string;
   consentToStorePersonalData: boolean;
+  extraAnswers?: ExtraAnswers;
 };

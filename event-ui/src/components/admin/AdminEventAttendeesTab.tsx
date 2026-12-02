@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { formatTimestampDateShort } from "@/lib/format";
 import type { Registration } from "@/models/registration";
+import { ExtraAnswersList } from "./ExtraAnswersList";
 
 interface Props {
   eventId: string;
@@ -307,6 +308,9 @@ function AttendeeCard({ registration: r }: { registration: Registration }) {
                 {r.otherPreferences}
               </p>
             )}
+
+            {/* Answers of the event's form design that have no column */}
+            <ExtraAnswersList answers={r.extraAnswers} />
           </div>
         </div>
       </CardContent>

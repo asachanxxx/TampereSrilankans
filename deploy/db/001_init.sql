@@ -77,6 +77,7 @@ CREATE TABLE events (
   about_section_title  TEXT,
   organizer_name       TEXT NOT NULL,
   payment_instructions JSONB,
+  registration_form_id TEXT NOT NULL DEFAULT 'default',  -- form design id from event-ui/src/forms/registry.ts
   created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -98,6 +99,7 @@ CREATE TABLE event_registrations (
   kids_meal_count                INT NOT NULL DEFAULT 0,
   other_preferences              TEXT,
   consent_to_store_personal_data BOOLEAN NOT NULL DEFAULT false,
+  extra_answers                  JSONB,  -- answers of a form design that have no column of their own
   UNIQUE (event_id, user_id)
 );
 CREATE UNIQUE INDEX idx_registrations_guest_email

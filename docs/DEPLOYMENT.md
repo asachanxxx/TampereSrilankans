@@ -383,6 +383,19 @@ Changes to the database schema (`deploy/db/`) are **not** applied by this. The s
 an empty database (see 4.1); a schema change on a live installation must be applied by hand with
 the database shell (cheat sheet).
 
+Database updates so far (run each once on a live installation, before deploying the version that
+needs it; each is safe to run again and keeps all data):
+
+| File | Adds |
+|---|---|
+| `deploy/db/002_event_tbc.sql` | event date/time "to be confirmed" |
+| `deploy/db/003_registration_forms.sql` | registration form design per event, extra answers |
+
+```bash
+# Server, in ~/tampere-site after git pull
+kubectl -n tampere-site exec -i statefulset/postgres -- psql -U postgres -d tampere -v ON_ERROR_STOP=1 < deploy/db/003_registration_forms.sql
+```
+
 ---
 
 ## 8. Backups and restore

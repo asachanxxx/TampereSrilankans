@@ -28,6 +28,10 @@ export class RegistrationRepository {
         kids_meal_count: data.kidsMealCount ?? 0,
         other_preferences: data.otherPreferences ?? null,
         consent_to_store_personal_data: data.consentToStorePersonalData,
+        // Only when there are answers, so plain registrations work even before 003_registration_forms.sql
+        ...(data.extraAnswers && Object.keys(data.extraAnswers).length > 0
+          ? { extra_answers: JSON.stringify(data.extraAnswers) }
+          : {}),
       });
       return this.mapToRegistration(row);
     } catch (error: any) {
@@ -156,6 +160,7 @@ export class RegistrationRepository {
       kidsMealCount: row.kids_meal_count ?? 0,
       otherPreferences: row.other_preferences ?? undefined,
       consentToStorePersonalData: row.consent_to_store_personal_data,
+      extraAnswers: row.extra_answers ?? null,
     };
   }
 }

@@ -2,6 +2,7 @@ import { Event } from '../../event-ui/src/models/event';
 import eventStatuses from '../../event-ui/src/config/event-statuses.json';
 import eventCategories from '../../event-ui/src/config/event-categories.json';
 import eventVisibility from '../../event-ui/src/config/event-visibility.json';
+import { isKnownRegistrationFormId, registrationFormDesigns } from '../../event-ui/src/forms/registry';
 
 /**
  * Validation errors
@@ -84,6 +85,8 @@ export class EventValidator {
       );
     }
 
+    this.validateRegistrationForm(event.registrationFormId);
+
     // Validate dates
     this.validateDates(event.eventDate, event.startAt, event.endAt);
     this.validatePayment(event.paymentInstructions);
@@ -137,6 +140,8 @@ export class EventValidator {
       );
     }
 
+    this.validateRegistrationForm(updates.registrationFormId);
+
     if (updates.eventDate || updates.startAt || updates.endAt) {
       // If any date field is being updated, validate the combination
       this.validateDates(updates.eventDate, updates.startAt, updates.endAt);
@@ -153,6 +158,19 @@ export class EventValidator {
       if (updates.ratingCount < 0) {
         throw new ValidationError('Rating count cannot be negative', 'ratingCount');
       }
+    }
+  }
+
+  /**
+   * Registration form design must be one from src/forms/registry.ts, if given
+   */
+  private static validateRegistrationForm(id: unknown): void {
+    if (id === undefined) return;
+    if (!isKnownRegistrationFormId(id)) {
+      throw new ValidationError(
+        `Invalid registration form. Must be one of: ${registrationFormDesigns.map((d) => d.id).join(', ')}`,
+        'registrationFormId'
+      );
     }
   }
 

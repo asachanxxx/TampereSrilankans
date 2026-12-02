@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@backend/lib/db';
 import { RegistrationService } from '@backend/services/RegistrationService';
 import { EventRepository } from '@backend/repositories/EventRepository';
+import { RegistrationValidator } from '@backend/validators/RegistrationValidator';
 import { sendTicketEmail } from '../../../lib/emailService';
 
 export const dynamic = 'force-dynamic';
@@ -31,10 +32,18 @@ export async function POST(request: NextRequest) {
       kidsMealCount,
       otherPreferences,
       consentToStorePersonalData,
+      extraAnswers,
     } = body;
 
     if (!eventId) {
       return NextResponse.json({ error: 'Event ID is required' }, { status: 400 });
+    }
+
+    // Answers of a form design that have no column of their own (optional)
+    try {
+      RegistrationValidator.validateExtraAnswers(extraAnswers);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
 
     const formData = {
@@ -51,6 +60,7 @@ export async function POST(request: NextRequest) {
       kidsMealCount,
       otherPreferences,
       consentToStorePersonalData,
+      extraAnswers: extraAnswers ?? undefined,
     };
 
     const { registration, ticket } = await registrationService.registerGuest(eventId, formData);

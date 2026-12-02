@@ -17,6 +17,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import type { Event, EventPaymentInstructions } from "@/models/event";
 import { allCategories, allStatuses, allVisibility } from "@/lib/lookups";
+import { registrationFormDesigns, resolveRegistrationFormId } from "@/forms/registry";
+
+const registrationForms = registrationFormDesigns.map((d) => ({ id: d.id, label: d.name }));
 
 type Props = {
   /** Existing event to edit; leave out to create a new one. */
@@ -63,6 +66,8 @@ export function EventForm({ event, onSaved }: Props) {
     statusId: event?.statusId ?? "upcoming",
     categoryId: event?.categoryId ?? "community",
     visibilityId: event?.visibilityId ?? "public",
+    // An unknown (removed) design shows, and is saved, as the default one
+    registrationFormId: resolveRegistrationFormId(event?.registrationFormId),
     adultPrice: numText(pay?.adultTicketPrice ?? pay?.amountPerPerson),
     childPrice: numText(pay?.childTicketPrice),
     currency: pay?.currency ?? "EUR",
@@ -155,6 +160,7 @@ export function EventForm({ event, onSaved }: Props) {
       statusId: f.statusId as Event["statusId"],
       categoryId: f.categoryId,
       visibilityId: f.visibilityId,
+      registrationFormId: f.registrationFormId,
       paymentInstructions,
     };
   }
@@ -210,7 +216,7 @@ export function EventForm({ event, onSaved }: Props) {
       {label}
     </label>
   );
-  const choice = (k: "statusId" | "categoryId" | "visibilityId", label: string, items: { id: string; label: string }[]) => (
+  const choice = (k: "statusId" | "categoryId" | "visibilityId" | "registrationFormId", label: string, items: { id: string; label: string }[]) => (
     <div className="space-y-1.5">
       <Label>{label}</Label>
       <Select value={f[k]} onValueChange={set(k)} disabled={saving}>
@@ -259,6 +265,12 @@ export function EventForm({ event, onSaved }: Props) {
           <div className="grid grid-cols-2 gap-3">
             {choice("visibilityId", "Visibility", allVisibility)}
             {choice("categoryId", "Category", allCategories)}
+          </div>
+          <div className="space-y-1.5">
+            {choice("registrationFormId", "Registration form", registrationForms)}
+            <p className="text-xs text-muted-foreground">
+              {registrationFormDesigns.find((d) => d.id === f.registrationFormId)?.description}
+            </p>
           </div>
           <p className="md:col-span-2 text-xs text-muted-foreground">
             Status: Upcoming = visible, registration not open. Ongoing = registration open.

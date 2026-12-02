@@ -1,5 +1,10 @@
 import { ValidationError } from './EventValidator';
-import { RegistrationFormData } from '../../event-ui/src/models/registration';
+import { ExtraAnswers, RegistrationFormData } from '../../event-ui/src/models/registration';
+
+/** Limits for extraAnswers (answers of a form design that have no column). */
+export const EXTRA_ANSWERS_MAX_KEYS = 50;
+export const EXTRA_ANSWERS_MAX_KEY_LENGTH = 100;
+export const EXTRA_ANSWERS_MAX_VALUE_LENGTH = 2000;
 
 /**
  * RegistrationValidator - Validates registration requests
@@ -57,6 +62,37 @@ export class RegistrationValidator {
   }
 
   /**
+   * Validate extraAnswers, if given: a plain object of up to 50 keys
+   * (each 1-100 characters) with string (max 2000 characters), number or boolean values.
+   */
+  static validateExtraAnswers(value: unknown): asserts value is ExtraAnswers | undefined | null {
+    if (value === undefined || value === null) return;
+    if (typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+      throw new ValidationError('extraAnswers must be an object', 'extraAnswers');
+    }
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length > EXTRA_ANSWERS_MAX_KEYS) {
+      throw new ValidationError(`extraAnswers can have at most ${EXTRA_ANSWERS_MAX_KEYS} answers`, 'extraAnswers');
+    }
+    for (const [key, v] of entries) {
+      if (key.length === 0 || key.length > EXTRA_ANSWERS_MAX_KEY_LENGTH) {
+        throw new ValidationError(`extraAnswers keys must be 1 to ${EXTRA_ANSWERS_MAX_KEY_LENGTH} characters`, 'extraAnswers');
+      }
+      if (typeof v === 'string') {
+        if (v.length > EXTRA_ANSWERS_MAX_VALUE_LENGTH) {
+          throw new ValidationError(`extraAnswers "${key}" is too long (max ${EXTRA_ANSWERS_MAX_VALUE_LENGTH} characters)`, 'extraAnswers');
+        }
+      } else if (typeof v === 'number') {
+        if (!Number.isFinite(v)) {
+          throw new ValidationError(`extraAnswers "${key}" must be a finite number`, 'extraAnswers');
+        }
+      } else if (typeof v !== 'boolean') {
+        throw new ValidationError(`extraAnswers "${key}" must be text, a number or true/false`, 'extraAnswers');
+      }
+    }
+  }
+
+  /**
    * Validate registration form data fields
    */
   static validateRegistrationData(data: RegistrationFormData): void {
@@ -101,6 +137,8 @@ export class RegistrationValidator {
     if (!whatsappPattern.test(data.whatsappNumber.replace(/\s/g, ''))) {
       throw new ValidationError('WhatsApp number must start with +358 (Finnish) or +94 (Sri Lankan)', 'whatsappNumber');
     }
+
+    this.validateExtraAnswers(data.extraAnswers);
 
     if (!data.consentToStorePersonalData) {
       throw new ValidationError('You must consent to storing personal data to register', 'consentToStorePersonalData');
