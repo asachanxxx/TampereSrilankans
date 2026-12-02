@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
+import { TicketRepository } from '@backend/repositories/TicketRepository';
+import { EventRepository } from '@backend/repositories/EventRepository';
+import { RegistrationRepository } from '@backend/repositories/RegistrationRepository';
 import { buildWhatsAppMessage } from '@/lib/emailService';
 import { formatDate } from '@/lib/format';
 import { requireOrganizer } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/notifications/whatsapp?ticketNumber=XXXX
@@ -15,7 +20,7 @@ import { requireOrganizer } from '@/lib/auth';
 export async function GET(request: NextRequest) {
   try {
     await requireOrganizer();
-    const supabase = await createClient();
+    const db = getDb();
     const { searchParams } = new URL(request.url);
     const ticketNumber = searchParams.get('ticketNumber');
 
@@ -27,52 +32,41 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch ticket
-    const { data: ticket, error: ticketError } = await supabase
-      .from('tickets')
-      .select('*')
-      .eq('ticket_number', ticketNumber)
-      .single();
-
-    if (ticketError || !ticket) {
+    const ticket = await new TicketRepository(db).getTicketByNumber(ticketNumber);
+    if (!ticket) {
       return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
     // Fetch event
-    const { data: event, error: eventError } = await supabase
-      .from('events')
-      .select('title, event_date, location_name, city')
-      .eq('id', ticket.event_id)
-      .single();
-
-    if (eventError || !event) {
+    const event = await new EventRepository(db).getEventById(ticket.eventId);
+    if (!event) {
       return NextResponse.json({ error: 'Event not found' }, { status: 404 });
     }
 
     // Fetch whatsapp number from registration (if available)
-    const { data: registration } = await supabase
-      .from('event_registrations')
-      .select('whatsapp_number')
-      .eq('event_id', ticket.event_id)
-      .eq('email', ticket.issued_to_email)
-      .maybeSingle();
+    const registration = await new RegistrationRepository(db).getRegistrationForTicket(
+      ticket.userId,
+      ticket.issuedToEmail,
+      ticket.eventId
+    );
 
     const message = buildWhatsAppMessage({
-      toName: ticket.issued_to_name,
+      toName: ticket.issuedToName,
       eventTitle: event.title,
-      eventDate: formatDate(event.event_date),
-      locationName: event.location_name ?? '',
+      eventDate: formatDate(event.eventDate),
+      locationName: event.locationName ?? '',
       city: event.city ?? '',
-      ticketNumber: ticket.ticket_number,
+      ticketNumber: ticket.ticketNumber,
     });
 
     return NextResponse.json({
       message,
       recipient: {
-        name: ticket.issued_to_name,
-        email: ticket.issued_to_email,
-        whatsappNumber: registration?.whatsapp_number ?? null,
+        name: ticket.issuedToName,
+        email: ticket.issuedToEmail,
+        whatsappNumber: registration?.whatsappNumber ?? null,
       },
-      ticketNumber: ticket.ticket_number,
+      ticketNumber: ticket.ticketNumber,
     });
   } catch (error: any) {
     console.error('GET /api/notifications/whatsapp error:', error);

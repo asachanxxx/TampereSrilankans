@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { TicketService } from '@backend/services/TicketService';
 import { requireAuth } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * PATCH /api/tickets/[id]/board
@@ -24,8 +26,8 @@ export async function PATCH(
 ) {
   try {
     const actor = await requireAuth();
-    const supabase = createAdminClient();
-    const ticketService = new TicketService(supabase);
+    const db = getDb();
+    const ticketService = new TicketService(db);
 
     // The actor (staff member scanning QR) is recorded as the boarder
     const ticket = await ticketService.markBoarded(params.id, actor.id, actor);

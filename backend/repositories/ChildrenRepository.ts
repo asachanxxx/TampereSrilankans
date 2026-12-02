@@ -1,47 +1,27 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 import { RegistrationChild } from '../../event-ui/src/models/registration';
 
 export class ChildrenRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
-   * Save children for a ticket. Replaces all existing children for that ticket.
+   * Save children for a ticket.
    */
   async saveChildren(ticketId: string, children: RegistrationChild[]): Promise<void> {
     if (!children || children.length === 0) return;
 
-    const rows = children.map((c) => ({
-      ticket_id: ticketId,
-      child_name: c.childName.trim(),
-      child_age: c.childAge,
-    }));
-
-    const { error } = await this.supabase
-      .from('registration_children')
-      .insert(rows);
-
-    if (error) {
-      throw new Error(`Failed to save children details: ${error.message}`);
-    }
+    await this.db.query(
+      `INSERT INTO registration_children (ticket_id, child_name, child_age)
+       SELECT $1::uuid, c.name, c.age FROM unnest($2::text[], $3::int[]) AS c(name, age)`,
+      [ticketId, children.map((c) => c.childName.trim()), children.map((c) => c.childAge)]
+    );
   }
 
   /**
    * Get all children for a ticket.
    */
   async getChildrenByTicketId(ticketId: string): Promise<RegistrationChild[]> {
-    const { data, error } = await this.supabase
-      .from('registration_children')
-      .select('id, ticket_id, child_name, child_age')
-      .eq('ticket_id', ticketId)
-      .order('created_at', { ascending: true });
-
-    if (error) throw new Error(`Failed to fetch children: ${error.message}`);
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      ticketId: row.ticket_id,
-      childName: row.child_name,
-      childAge: row.child_age,
-    }));
+    return (await this.getChildrenByTicketIds([ticketId]))[ticketId] ?? [];
   }
 
   /**
@@ -51,18 +31,15 @@ export class ChildrenRepository {
   async getChildrenByTicketIds(ticketIds: string[]): Promise<Record<string, RegistrationChild[]>> {
     if (ticketIds.length === 0) return {};
 
-    const { data, error } = await this.supabase
-      .from('registration_children')
-      .select('id, ticket_id, child_name, child_age')
-      .in('ticket_id', ticketIds)
-      .order('created_at', { ascending: true });
-
-    if (error) throw new Error(`Failed to fetch children: ${error.message}`);
+    const { rows } = await this.db.query(
+      `SELECT id, ticket_id, child_name, child_age FROM registration_children
+       WHERE ticket_id = ANY($1::uuid[]) ORDER BY created_at`,
+      [ticketIds]
+    );
 
     const map: Record<string, RegistrationChild[]> = {};
-    for (const row of data ?? []) {
-      if (!map[row.ticket_id]) map[row.ticket_id] = [];
-      map[row.ticket_id].push({
+    for (const row of rows) {
+      (map[row.ticket_id] ??= []).push({
         id: row.id,
         ticketId: row.ticket_id,
         childName: row.child_name,
@@ -76,17 +53,7 @@ export class ChildrenRepository {
    * Replace all children for a ticket (used by admin edit).
    */
   async replaceChildren(ticketId: string, children: RegistrationChild[]): Promise<void> {
-    // Delete existing
-    const { error: delError } = await this.supabase
-      .from('registration_children')
-      .delete()
-      .eq('ticket_id', ticketId);
-
-    if (delError) throw new Error(`Failed to clear children: ${delError.message}`);
-
-    // Re-insert
-    if (children.length > 0) {
-      await this.saveChildren(ticketId, children);
-    }
+    await this.db.query('DELETE FROM registration_children WHERE ticket_id = $1', [ticketId]);
+    await this.saveChildren(ticketId, children);
   }
 }

@@ -1,25 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { RegistrationService } from '@backend/services/RegistrationService';
-import { TicketService } from '@backend/services/TicketService';
-import { requireAuth } from '../../../lib/auth';
+import { EventRepository } from '@backend/repositories/EventRepository';
 import { sendTicketEmail } from '../../../lib/emailService';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/registrations
- * Register for an event.
- * - If the request includes a valid session: authenticated registration.
- * - If no session (guest=true): anonymous registration, ticket link emailed.
+ * Register a visitor for an event. No login needed.
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const registrationService = new RegistrationService(supabase);
+    const db = getDb();
+    const registrationService = new RegistrationService(db);
 
     const body = await request.json();
     const {
       eventId,
-      guest,          // boolean flag sent by the guest registration form
       fullName,
       whatsappNumber,
       email,
@@ -55,61 +53,19 @@ export async function POST(request: NextRequest) {
       consentToStorePersonalData,
     };
 
-    // ── Guest path ──────────────────────────────────────────────────────────
-    if (guest) {
-      // Use service role client to bypass RLS for anonymous registration
-      const adminSupabase = createAdminClient();
-      const guestRegistrationService = new RegistrationService(adminSupabase);
-      const { registration, ticket } = await guestRegistrationService.registerGuest(eventId, formData);
+    const { registration, ticket } = await registrationService.registerGuest(eventId, formData);
 
-      // Send ticket email fire-and-forget (failure must not break the response)
-      adminSupabase.from('events').select('title').eq('id', eventId).single()
-        .then(({ data: eventRow }) => {
-          console.log(`[email] Sending ticket email for event "${eventRow?.title}" (ticket: ${ticket.ticketNumber})`);
-          sendTicketEmail(email, fullName, eventRow?.title ?? 'the event', ticket.ticketNumber)
-            .then(() => console.log(`[email] Ticket email sent successfully (ticket: ${ticket.ticketNumber})`))
-            .catch((err) => console.error(`[email] Failed to send ticket email (ticket: ${ticket.ticketNumber}):`, err));
-        });
-
-      return NextResponse.json(
-        {
-          registration,
-          ticketNumber: ticket.ticketNumber,
-          message: 'Successfully registered. Your ticket link has been sent to your email.',
-        },
-        { status: 201 }
-      );
-    }
-
-    // ── Authenticated path ───────────────────────────────────────────────────
-    const user = await requireAuth();
-
-    const registration = await registrationService.registerForEvent(
-      user.id,
-      eventId,
-      user,
-      formData
-    );
-
-    // Send ticket email fire-and-forget
-    Promise.all([
-      new TicketService(supabase).getUserTicketForEvent(user.id, eventId, user),
-      supabase.from('events').select('title').eq('id', eventId).single(),
-    ]).then(([ticket, { data: eventRow }]) => {
-      if (ticket) {
-      console.log(`[email] Sending ticket email for event "${eventRow?.title}" (ticket: ${ticket.ticketNumber})`);
-        sendTicketEmail(formData.email, formData.fullName, eventRow?.title ?? 'the event', ticket.ticketNumber)
-          .then(() => console.log(`[email] Ticket email sent successfully (ticket: ${ticket.ticketNumber})`))
-          .catch((err) => console.error(`[email] Failed to send ticket email (ticket: ${ticket.ticketNumber}):`, err));
-      } else {
-        console.warn(`[email] No ticket found for user ${user.id} on event ${eventId} — email not sent.`);
-      }
-    }).catch((err) => console.error('[email] Failed to prepare ticket email:', err));
+    // Send ticket email fire-and-forget (failure must not break the response)
+    new EventRepository(db)
+      .getEventById(eventId)
+      .then((event) => sendTicketEmail(email, fullName, event?.title ?? 'the event', ticket.ticketNumber))
+      .catch((err) => console.error(`[email] Failed to send ticket email (ticket: ${ticket.ticketNumber}):`, err));
 
     return NextResponse.json(
       {
         registration,
-        message: 'Successfully registered for event. Ticket has been generated.',
+        ticketNumber: ticket.ticketNumber,
+        message: 'Successfully registered.',
       },
       { status: 201 }
     );
@@ -129,74 +85,3 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/**
- * GET /api/registrations
- * Get user's registrations
- */
-export async function GET(request: NextRequest) {
-  try {
-    const user = await requireAuth();
-    const supabase = await createClient();
-    const registrationService = new RegistrationService(supabase);
-
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId') || user.id;
-    const eventId = searchParams.get('eventId');
-
-    if (eventId) {
-      // Check if user is registered for specific event
-      const isRegistered = await registrationService.isUserRegistered(userId, eventId);
-      return NextResponse.json({ isRegistered }, { status: 200 });
-    } else {
-      // Get all registrations for user
-      const registrations = await registrationService.getUserRegistrations(userId, user);
-      return NextResponse.json({ registrations }, { status: 200 });
-    }
-  } catch (error: any) {
-    console.error('GET /api/registrations error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to fetch registrations' },
-      { status: error.message?.includes('Authentication') ? 401 : 500 }
-    );
-  }
-}
-
-/**
- * DELETE /api/registrations
- * Cancel a registration
- */
-export async function DELETE(request: NextRequest) {
-  try {
-    const user = await requireAuth();
-    const supabase = await createClient();
-    const registrationService = new RegistrationService(supabase);
-
-    const { searchParams } = new URL(request.url);
-    const eventId = searchParams.get('eventId');
-
-    if (!eventId) {
-      return NextResponse.json(
-        { error: 'Event ID is required' },
-        { status: 400 }
-      );
-    }
-
-    await registrationService.cancelRegistration(user.id, eventId, user);
-
-    return NextResponse.json(
-      { message: 'Registration cancelled successfully' },
-      { status: 200 }
-    );
-  } catch (error: any) {
-    console.error('DELETE /api/registrations error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to cancel registration' },
-      { 
-        status: error.message?.includes('Authentication') ? 401
-          : error.message?.includes('not registered') ? 404
-          : error.message?.includes('past event') ? 400
-          : 500 
-      }
-    );
-  }
-}

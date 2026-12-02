@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { AdminService } from '@backend/services/AdminService';
 import { requireAdmin } from '../../../../lib/auth';
 import type { EventStatusId } from '@/models/event';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/events
@@ -11,8 +13,8 @@ import type { EventStatusId } from '@/models/event';
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAdmin();
-    const supabase = await createClient();
-    const adminService = new AdminService(supabase);
+    const db = getDb();
+    const adminService = new AdminService(db);
 
     const { searchParams } = new URL(request.url);
     const eventId = searchParams.get('eventId');
@@ -47,8 +49,8 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const user = await requireAdmin();
-    const supabase = await createClient();
-    const adminService = new AdminService(supabase);
+    const db = getDb();
+    const adminService = new AdminService(db);
 
     const body = await request.json();
     const { eventIds, statusId } = body;

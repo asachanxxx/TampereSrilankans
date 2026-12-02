@@ -1,137 +1,84 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import { Db, insertRow, likePattern, updateRow } from '../lib/db';
 import { Event } from '../../event-ui/src/models/event';
+
+const PUBLIC_ONLY = `visibility_id = 'public' AND status_id <> 'archive'`;
 
 /**
  * EventRepository - Data access layer for events table
  * All database operations for events go through this repository
  */
 export class EventRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
    * Get all public events
    */
   async listPublicEvents(): Promise<Event[]> {
-    const { data, error } = await this.supabase
-      .from('events')
-      .select('*')
-      .eq('visibility_id', 'public')
-      .neq('status_id', 'archive')
-      .order('event_date', { ascending: true });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToEvent);
+    const { rows } = await this.db.query(`SELECT * FROM events WHERE ${PUBLIC_ONLY} ORDER BY event_date`);
+    return rows.map(this.mapToEvent);
   }
 
   /**
    * Get all events (admin only)
    */
   async listAllEvents(): Promise<Event[]> {
-    const { data, error } = await this.supabase
-      .from('events')
-      .select('*')
-      .order('event_date', { ascending: true });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToEvent);
+    const { rows } = await this.db.query('SELECT * FROM events ORDER BY event_date');
+    return rows.map(this.mapToEvent);
   }
 
   /**
    * Get event by ID
    */
   async getEventById(eventId: string): Promise<Event | null> {
-    const { data, error } = await this.supabase
-      .from('events')
-      .select('*')
-      .eq('id', eventId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    console.log('[EventRepository] getEventById raw row:', JSON.stringify(data, null, 2));
-    return data ? this.mapToEvent(data) : null;
+    const { rows } = await this.db.query('SELECT * FROM events WHERE id = $1', [eventId]);
+    return rows[0] ? this.mapToEvent(rows[0]) : null;
   }
 
   /**
    * Create a new event (admin only)
    */
   async createEvent(event: Partial<Event>): Promise<Event> {
-    const { data, error } = await this.supabase
-      .from('events')
-      .insert([this.mapToDbRow(event)])
-      .select()
-      .single();
-
-    if (error) throw error;
-    return this.mapToEvent(data);
+    return this.mapToEvent(await insertRow(this.db, 'events', this.mapToDbRow(event)));
   }
 
   /**
    * Update an existing event (admin only)
    */
   async updateEvent(eventId: string, updates: Partial<Event>): Promise<Event> {
-    const { data, error } = await this.supabase
-      .from('events')
-      .update(this.mapToDbRow(updates))
-      .eq('id', eventId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return this.mapToEvent(data);
+    const row = await updateRow(this.db, 'events', eventId, this.mapToDbRow(updates));
+    if (!row) throw new Error('Event not found');
+    return this.mapToEvent(row);
   }
 
   /**
    * Delete an event (admin only)
    */
   async deleteEvent(eventId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('events')
-      .delete()
-      .eq('id', eventId);
-
-    if (error) throw error;
+    await this.db.query('DELETE FROM events WHERE id = $1', [eventId]);
   }
 
   /**
    * Search events by title or description
    */
   async searchEvents(query: string, publicOnly: boolean = true): Promise<Event[]> {
-    let queryBuilder = this.supabase
-      .from('events')
-      .select('*')
-      .or(`title.ilike.%${query}%,description.ilike.%${query}%`);
-
-    if (publicOnly) {
-      queryBuilder = queryBuilder.eq('visibility_id', 'public').neq('status_id', 'archive');
-    }
-
-    const { data, error } = await queryBuilder.order('event_date', { ascending: true });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToEvent);
+    const { rows } = await this.db.query(
+      `SELECT * FROM events WHERE (title ILIKE $1 OR description ILIKE $1)
+       ${publicOnly ? `AND ${PUBLIC_ONLY}` : ''} ORDER BY event_date`,
+      [likePattern(query)]
+    );
+    return rows.map(this.mapToEvent);
   }
 
   /**
    * Filter events by category
    */
   async filterByCategory(categoryId: string, publicOnly: boolean = true): Promise<Event[]> {
-    let queryBuilder = this.supabase
-      .from('events')
-      .select('*')
-      .eq('category_id', categoryId);
-
-    if (publicOnly) {
-      queryBuilder = queryBuilder.eq('visibility_id', 'public').neq('status_id', 'archive');
-    }
-
-    const { data, error } = await queryBuilder.order('event_date', { ascending: true });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToEvent);
+    const { rows } = await this.db.query(
+      `SELECT * FROM events WHERE category_id = $1
+       ${publicOnly ? `AND ${PUBLIC_ONLY}` : ''} ORDER BY event_date`,
+      [categoryId]
+    );
+    return rows.map(this.mapToEvent);
   }
 
   /**

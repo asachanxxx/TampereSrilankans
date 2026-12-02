@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import { Db, insertRow, likePattern, updateRow } from '../lib/db';
 import { Ticket } from '../../event-ui/src/models/ticket';
 import { randomUUID } from 'crypto';
 
@@ -11,7 +11,7 @@ export type SearchTicketResult = {
  * TicketRepository - Data access layer for tickets table
  */
 export class TicketRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
    * Generate a unique ticket number
@@ -23,137 +23,72 @@ export class TicketRepository {
   }
 
   /**
-   * Create a ticket for a user
+   * Create a ticket for a visitor
    */
-  async createTicket(
-    userId: string | null,
-    eventId: string,
-    issuedToName: string,
-    issuedToEmail: string
-  ): Promise<Ticket> {
-    const ticketNumber = this.generateTicketNumber();
-
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .insert([{
-        user_id: userId,   // null for guest tickets
+  async createTicket(eventId: string, issuedToName: string, issuedToEmail: string): Promise<Ticket> {
+    return this.mapToTicket(
+      await insertRow(this.db, 'tickets', {
         event_id: eventId,
-        ticket_number: ticketNumber,
+        ticket_number: this.generateTicketNumber(),
         issued_to_name: issuedToName,
         issued_to_email: issuedToEmail,
-        issued_at: new Date().toISOString(),
-      }])
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return this.mapToTicket(data);
+      })
+    );
   }
 
   /**
    * Get ticket by internal UUID
    */
   async getTicketById(ticketId: string): Promise<Ticket | null> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .eq('id', ticketId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return data ? this.mapToTicket(data) : null;
+    const { rows } = await this.db.query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
+    return rows[0] ? this.mapToTicket(rows[0]) : null;
   }
 
   /**
    * Get ticket by ticket number
    */
   async getTicketByNumber(ticketNumber: string): Promise<Ticket | null> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .eq('ticket_number', ticketNumber)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return data ? this.mapToTicket(data) : null;
+    const { rows } = await this.db.query('SELECT * FROM tickets WHERE ticket_number = $1', [ticketNumber]);
+    return rows[0] ? this.mapToTicket(rows[0]) : null;
   }
 
   /**
    * Get a guest ticket for a specific event by email (user_id IS NULL)
    */
   async getGuestTicketForEvent(email: string, eventId: string): Promise<Ticket | null> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .is('user_id', null)
-      .eq('issued_to_email', email)
-      .eq('event_id', eventId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return data ? this.mapToTicket(data) : null;
+    const { rows } = await this.db.query(
+      `SELECT * FROM tickets WHERE user_id IS NULL AND issued_to_email = $1 AND event_id = $2
+       ORDER BY issued_at LIMIT 1`,
+      [email, eventId]
+    );
+    return rows[0] ? this.mapToTicket(rows[0]) : null;
   }
 
   /**
-   * Get user's ticket for a specific event
+   * Find the ticket that belongs to a registration
    */
-  async getUserTicketForEvent(userId: string, eventId: string): Promise<Ticket | null> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('event_id', eventId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return data ? this.mapToTicket(data) : null;
+  async getTicketForRegistration(reg: {
+    eventId: string;
+    userId: string | null;
+    email: string;
+  }): Promise<Ticket | null> {
+    if (!reg.userId) return this.getGuestTicketForEvent(reg.email, reg.eventId);
+    const { rows } = await this.db.query(
+      'SELECT * FROM tickets WHERE user_id = $1 AND event_id = $2 LIMIT 1',
+      [reg.userId, reg.eventId]
+    );
+    return rows[0] ? this.mapToTicket(rows[0]) : null;
   }
 
   /**
-   * Get all tickets for a user
-   */
-  async getUserTickets(userId: string): Promise<Ticket[]> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .eq('user_id', userId)
-      .order('issued_at', { ascending: false });
-
-    if (error) throw error;
-
-    return (data || []).map((row) => this.mapToTicket(row));
-  }
-
-  /**
-   * Get all tickets for an event (admin only)
+   * Get all tickets for an event
    */
   async getEventTickets(eventId: string): Promise<Ticket[]> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('issued_at', { ascending: false });
-
-    if (error) throw error;
-
-    return (data || []).map((row) => this.mapToTicket(row));
+    const { rows } = await this.db.query(
+      'SELECT * FROM tickets WHERE event_id = $1 ORDER BY issued_at DESC',
+      [eventId]
+    );
+    return rows.map((row) => this.mapToTicket(row));
   }
 
   /**
@@ -167,7 +102,7 @@ export class TicketRepository {
       issuedToEmail?: string;
       assignedToId?: string | null;
       assignedAt?: string | null;
-      paymentStatus?: 'payment_sent' | 'paid' | null;
+      paymentStatus?: Ticket['paymentStatus'];
       paymentSentAt?: string | null;
       paidAt?: string | null;
       boardingStatus?: 'boarded' | null;
@@ -187,110 +122,64 @@ export class TicketRepository {
     if ('boardedAt' in fields)              dbUpdates.boarded_at = fields.boardedAt;
     if ('boardedById' in fields)            dbUpdates.boarded_by_id = fields.boardedById;
 
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update(dbUpdates)
-      .eq('id', ticketId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data) throw new Error('Ticket not found');
-    return this.mapToTicket(data);
+    return this.update(ticketId, dbUpdates);
   }
 
   /**
    * Delete a ticket
    */
   async deleteTicket(ticketId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('tickets')
-      .delete()
-      .eq('id', ticketId);
-
-    if (error) throw error;
+    await this.db.query('DELETE FROM tickets WHERE id = $1', [ticketId]);
   }
 
   /**
    * Assign a ticket to a staff member (organizer / moderator / admin).
-   * Returns the updated ticket.
    */
   async assignTicket(ticketId: string, assignedToId: string): Promise<Ticket> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update({
-        assigned_to_id: assignedToId,
-        assigned_at: new Date().toISOString(),
-      })
-      .eq('id', ticketId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data) throw new Error('Ticket not found');
-    return this.mapToTicket(data);
+    return this.update(ticketId, {
+      assigned_to_id: assignedToId,
+      assigned_at: new Date().toISOString(),
+    });
   }
 
   /**
    * Mark payment details as sent to the attendee.
-   * Requires the ticket to already be assigned.
-   * Returns the updated ticket.
    */
   async markPaymentSent(ticketId: string): Promise<Ticket> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update({
-        payment_status: 'payment_sent',
-        payment_sent_at: new Date().toISOString(),
-      })
-      .eq('id', ticketId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data) throw new Error('Ticket not found');
-    return this.mapToTicket(data);
+    return this.update(ticketId, {
+      payment_status: 'payment_sent',
+      payment_sent_at: new Date().toISOString(),
+    });
   }
 
   /**
    * Mark ticket as paid (manual confirmation by staff).
-   * Returns the updated ticket.
    */
   async markPaid(ticketId: string): Promise<Ticket> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update({
-        payment_status: 'paid',
-        paid_at: new Date().toISOString(),
-      })
-      .eq('id', ticketId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data) throw new Error('Ticket not found');
-    return this.mapToTicket(data);
+    return this.update(ticketId, {
+      payment_status: 'paid',
+      paid_at: new Date().toISOString(),
+    });
   }
 
   /**
    * Mark ticket as boarded (QR scan or manual check-in at event entrance).
-   * Returns the updated ticket.
+   * Atomic: two scanners cannot both board the same ticket.
    */
   async markBoarded(ticketId: string, boardedById: string): Promise<Ticket> {
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update({
-        boarding_status: 'boarded',
-        boarded_at: new Date().toISOString(),
-        boarded_by_id: boardedById,
-      })
-      .eq('id', ticketId)
-      .select()
-      .single();
+    const { rows } = await this.db.query(
+      `UPDATE tickets SET boarding_status = 'boarded', boarded_at = now(), boarded_by_id = $2
+       WHERE id = $1 AND boarding_status IS NULL RETURNING *`,
+      [ticketId, boardedById]
+    );
+    if (!rows[0]) throw new Error('Ticket has already been boarded');
+    return this.mapToTicket(rows[0]);
+  }
 
-    if (error) throw error;
-    if (!data) throw new Error('Ticket not found');
-    return this.mapToTicket(data);
+  private async update(ticketId: string, changes: Record<string, unknown>): Promise<Ticket> {
+    const row = await updateRow(this.db, 'tickets', ticketId, changes);
+    if (!row) throw new Error('Ticket not found');
+    return this.mapToTicket(row);
   }
 
   /**
@@ -323,63 +212,25 @@ export class TicketRepository {
 
   /**
    * Search tickets by name, email, ticket number, or phone (whatsapp_number on registration).
-   * Returns up to 20 deduplicated results with event title.
+   * Returns up to 20 results with event title.
    */
   async searchTickets(query: string): Promise<SearchTicketResult[]> {
-    const q = `%${query}%`;
-
-    // 1. Direct ticket field search
-    const { data: direct } = await this.supabase
-      .from('tickets')
-      .select('*, events(title)')
-      .or(`ticket_number.ilike.${q},issued_to_email.ilike.${q},issued_to_name.ilike.${q}`)
-      .limit(15);
-
-    // 2. Phone search via registrations → match tickets by email
-    const { data: regMatches } = await this.supabase
-      .from('event_registrations')
-      .select('email')
-      .ilike('whatsapp_number', q)
-      .limit(10);
-
-    const phones = [...new Set((regMatches ?? []).map((r: any) => r.email as string))];
-    let phoneRows: any[] = [];
-    if (phones.length > 0) {
-      const { data } = await this.supabase
-        .from('tickets')
-        .select('*, events(title)')
-        .in('issued_to_email', phones)
-        .limit(10);
-      phoneRows = data ?? [];
-    }
-
-    // Merge and deduplicate by ticket id
-    const seen = new Set<string>();
-    const merged: any[] = [];
-    for (const row of [...(direct ?? []), ...phoneRows]) {
-      if (!seen.has(row.id)) {
-        seen.add(row.id);
-        merged.push(row);
-      }
-    }
-
-    return merged.slice(0, 20).map((row) => ({
-      ticket: this.mapToTicket(row),
-      eventTitle: (row.events as any)?.title ?? null,
-    }));
+    const { rows } = await this.db.query(
+      `SELECT t.*, e.title AS event_title FROM tickets t JOIN events e ON e.id = t.event_id
+       WHERE t.ticket_number ILIKE $1 OR t.issued_to_email ILIKE $1 OR t.issued_to_name ILIKE $1
+          OR t.issued_to_email IN (SELECT email FROM event_registrations WHERE whatsapp_number ILIKE $1)
+       ORDER BY t.issued_at DESC LIMIT 20`,
+      [likePattern(query)]
+    );
+    return rows.map((row) => ({ ticket: this.mapToTicket(row), eventTitle: row.event_title ?? null }));
   }
 
   async incrementReminderCount(ticketId: string): Promise<Ticket> {
-    // Read current count then write incremented value
-    const ticket = await this.getTicketById(ticketId);
-    if (!ticket) throw new Error('Ticket not found');
-    const { data, error } = await this.supabase
-      .from('tickets')
-      .update({ reminder_count: ticket.reminderCount + 1 })
-      .eq('id', ticketId)
-      .select()
-      .single();
-    if (error) throw error;
-    return this.mapToTicket(data);
+    const { rows } = await this.db.query(
+      'UPDATE tickets SET reminder_count = reminder_count + 1 WHERE id = $1 RETURNING *',
+      [ticketId]
+    );
+    if (!rows[0]) throw new Error('Ticket not found');
+    return this.mapToTicket(rows[0]);
   }
 }

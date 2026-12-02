@@ -1,25 +1,12 @@
-import { createClient } from '@backend/lib/supabase/server';
 import { AppUser } from '../models/user';
-import { ProfileRepository } from '@backend/repositories/ProfileRepository';
+import { getSessionUser } from './session';
 
 /**
- * Get the current authenticated user from the session
+ * Get the signed-in staff member.
  * Returns null if not authenticated
  */
 export async function getCurrentUser(): Promise<AppUser | null> {
-  const supabase = await createClient();
-  
-  const { data: { user: authUser }, error } = await supabase.auth.getUser();
-
-  if (error || !authUser) {
-    return null;
-  }
-
-  // Get profile from database
-  const profileRepo = new ProfileRepository(supabase);
-  const profile = await profileRepo.getProfileById(authUser.id);
-
-  return profile;
+  return getSessionUser();
 }
 
 /**

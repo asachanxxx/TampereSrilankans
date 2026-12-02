@@ -17,7 +17,7 @@ type EventSummary = {
 };
 
 export default function PublicTicketPage({ params }: { params: { ticketNumber: string } }) {
-  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [ticket, setTicket] = useState<Pick<Ticket, "ticketNumber" | "eventId" | "issuedToName"> | null>(null);
   const [event, setEvent] = useState<EventSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);

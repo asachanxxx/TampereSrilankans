@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 
 export interface Permission {
   id: string;
@@ -10,39 +10,27 @@ export interface Permission {
  * PermissionsRepository - Data access layer for permissions and role_permissions tables
  */
 export class PermissionsRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
    * Get all defined permissions
    */
   async getAllPermissions(): Promise<Permission[]> {
-    const { data, error } = await this.supabase
-      .from('permissions')
-      .select('id, category, description')
-      .order('category', { ascending: true })
-      .order('id', { ascending: true });
-
-    if (error) throw error;
-
-    return (data ?? []).map((row) => ({
-      id: row.id as string,
-      category: row.category as string,
-      description: row.description as string,
-    }));
+    const { rows } = await this.db.query(
+      'SELECT id, category, description FROM permissions ORDER BY category, id'
+    );
+    return rows;
   }
 
   /**
    * Get the permission IDs granted to a single role
    */
   async getRolePermissions(role: string): Promise<string[]> {
-    const { data, error } = await this.supabase
-      .from('role_permissions')
-      .select('permission_id')
-      .eq('role', role);
-
-    if (error) throw error;
-
-    return (data ?? []).map((row) => row.permission_id as string);
+    const { rows } = await this.db.query(
+      'SELECT permission_id FROM role_permissions WHERE role = $1',
+      [role]
+    );
+    return rows.map((row) => row.permission_id);
   }
 
   /**
@@ -50,43 +38,29 @@ export class PermissionsRepository {
    * Returns: { role: [permissionId, ...] }
    */
   async getAllRolePermissions(): Promise<Record<string, string[]>> {
-    const { data, error } = await this.supabase
-      .from('role_permissions')
-      .select('role, permission_id');
-
-    if (error) throw error;
-
+    const { rows } = await this.db.query('SELECT role, permission_id FROM role_permissions');
     const map: Record<string, string[]> = {};
-    for (const row of data ?? []) {
-      const role = row.role as string;
-      const perm = row.permission_id as string;
-      if (!map[role]) map[role] = [];
-      map[role].push(perm);
-    }
+    for (const row of rows) (map[row.role] ??= []).push(row.permission_id);
     return map;
   }
 
   /**
-   * Grant a permission to a role.  No-ops if already granted (ON CONFLICT DO NOTHING).
+   * Grant a permission to a role.  No-ops if already granted.
    */
   async grantPermission(role: string, permissionId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('role_permissions')
-      .upsert({ role, permission_id: permissionId }, { onConflict: 'role,permission_id' });
-
-    if (error) throw error;
+    await this.db.query(
+      'INSERT INTO role_permissions (role, permission_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      [role, permissionId]
+    );
   }
 
   /**
    * Revoke a permission from a role.
    */
   async revokePermission(role: string, permissionId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('role_permissions')
-      .delete()
-      .eq('role', role)
-      .eq('permission_id', permissionId);
-
-    if (error) throw error;
+    await this.db.query(
+      'DELETE FROM role_permissions WHERE role = $1 AND permission_id = $2',
+      [role, permissionId]
+    );
   }
 }

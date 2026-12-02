@@ -1,25 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthCard } from "@/components/auth/AuthCard";
-import { SocialButtons } from "@/components/auth/SocialButtons";
+import { Button } from "@/components/ui/button";
 import { useSession } from "@/state/session";
 import { Loader2 } from "lucide-react";
 
+const ERRORS: Record<string, string> = {
+  expired: "The sign-in took too long. Please try again.",
+  failed: "Sign-in did not work. Please try again.",
+  unavailable: "Sign-in is not available right now. Please try again later.",
+};
+
 export default function AuthPage() {
+  return (
+    <Suspense>
+      <StaffSignIn />
+    </Suspense>
+  );
+}
+
+function StaffSignIn() {
+  const error = useSearchParams().get("error");
   const { authStatus, profile } = useSession();
   const router = useRouter();
 
   // Redirect if already authenticated
   useEffect(() => {
     if (authStatus === "authenticated" && profile) {
-      let redirectTo = "/me";
-      if (profile.role === "admin") {
-        redirectTo = "/admin";
-      } else if (profile.role === "organizer" || profile.role === "moderator") {
-        redirectTo = "/admin/event-management";
-      }
+      const redirectTo = profile.role === "admin" ? "/admin" : "/admin/event-management";
       router.push(redirectTo);
     }
   }, [authStatus, profile, router]);
@@ -45,18 +55,20 @@ export default function AuthPage() {
       <div className="space-y-6">
         <div className="space-y-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Sign in to continue
+            Staff sign in
           </h1>
           <p className="text-sm text-muted-foreground">
-            Sign in with Google or Facebook to access your account
+            For organizers only. You do not need to sign in to get a ticket.
           </p>
         </div>
         
-        <SocialButtons />
-        
-        <p className="text-center text-sm text-muted-foreground">
-          By continuing, you agree to our Terms of Service and Privacy Policy
-        </p>
+        {error && (
+          <p className="text-center text-sm text-destructive">{ERRORS[error] ?? ERRORS.failed}</p>
+        )}
+
+        <Button className="w-full" asChild>
+          <a href="/api/auth/login">Sign in</a>
+        </Button>
       </div>
     </AuthCard>
   );

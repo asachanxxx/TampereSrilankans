@@ -56,14 +56,6 @@ export function AppHeader() {
                 {link.label}
               </Link>
             ))}
-            {profile && (
-              <Link
-                href="/me"
-                className="text-sm font-medium transition-colors hover:text-primary"
-              >
-                My Events
-              </Link>
-            )}
           </nav>
 
           {/* Right Side */}
@@ -78,7 +70,7 @@ export function AppHeader() {
                 size="sm"
                 className="hidden md:inline-flex"
               >
-                <Link href="/auth">Login</Link>
+                <Link href="/auth">Staff login</Link>
               </Button>
             )}
 
@@ -104,22 +96,13 @@ export function AppHeader() {
                       {link.label}
                     </Link>
                   ))}
-                  {profile && (
-                    <Link
-                      href="/me"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-sm font-medium transition-colors hover:text-primary"
-                    >
-                      My Events
-                    </Link>
-                  )}
                   {authStatus === "anonymous" && (
                     <Button
                       asChild
                       size="sm"
                     >
                       <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
-                        Login
+                        Staff login
                       </Link>
                     </Button>
                   )}

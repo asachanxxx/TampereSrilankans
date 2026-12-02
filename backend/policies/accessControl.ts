@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 import { AppUser, UserRole } from '../../event-ui/src/models/user';
 import { Event } from '../../event-ui/src/models/event';
 import { PermissionsRepository } from '../repositories/PermissionsRepository';
@@ -16,8 +16,8 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
  * Load permissions from DB into the module-level cache.
  * Automatically called by hasPermission() when the cache is stale.
  */
-async function loadPermissionCache(supabase: SupabaseClient): Promise<void> {
-  const repo = new PermissionsRepository(supabase);
+async function loadPermissionCache(db: Db): Promise<void> {
+  const repo = new PermissionsRepository(db);
   const map = await repo.getAllRolePermissions();
   _permCache = new Map(Object.entries(map).map(([role, perms]) => [role, new Set(perms)]));
   _cacheLoadedAt = Date.now();
@@ -28,13 +28,13 @@ async function loadPermissionCache(supabase: SupabaseClient): Promise<void> {
  * Uses an in-memory cache (5-min TTL) so DB calls are infrequent.
  */
 export async function hasPermission(
-  supabase: SupabaseClient,
+  db: Db,
   role: UserRole | null | undefined,
   permission: string
 ): Promise<boolean> {
   if (!role) return false;
   if (!_permCache || Date.now() - _cacheLoadedAt > CACHE_TTL_MS) {
-    await loadPermissionCache(supabase);
+    await loadPermissionCache(db);
   }
   return _permCache?.get(role)?.has(permission) ?? false;
 }
@@ -49,7 +49,7 @@ export function invalidatePermissionCache(): void {
 
 /**
  * Access control policies - Business logic for authorization
- * These are separate from RLS policies and used in the service layer
+ * Used in the service layer
  */
 
 /**
@@ -89,76 +89,34 @@ export function isAuthenticated(user: AppUser | null): boolean {
 
 /**
  * Check if user can edit an event
- * Admins, moderators, and organizers can edit events
+ * Only admins can edit events
  */
 export function canEditEvent(user: AppUser | null, event?: Event): boolean {
-  return isOrganizer(user);
+  return isAdmin(user);
 }
 
 /**
  * Check if user can delete an event
- * Only admins and moderators can delete events
+ * Only admins can delete events
  */
 export function canDeleteEvent(user: AppUser | null, event?: Event): boolean {
-  return isModerator(user);
+  return isAdmin(user);
 }
 
 /**
  * Check if user can create an event
- * Admins, moderators, and organizers can create events
+ * Only admins can create events
  */
 export function canCreateEvent(user: AppUser | null): boolean {
-  return isOrganizer(user);
+  return isAdmin(user);
 }
 
 /**
- * Check if user can view a private event
- * Admins can view all events, regular users can only view public events
- * unless they are registered for the private event
+ * Check if user can view an event.
+ * Public events are visible to everyone, anything else only to admins.
  */
-export function canViewEvent(user: AppUser | null, event: Event, isRegistered: boolean = false): boolean {
-  // Public events are visible to everyone
-  if (event.visibilityId === 'public') {
-    return true;
-  }
-
-  // Private events
-  if (event.visibilityId === 'private') {
-    // Admins can view all events
-    if (isAdmin(user)) {
-      return true;
-    }
-
-    // Registered users can view private events they're registered for
-    if (isAuthenticated(user) && isRegistered) {
-      return true;
-    }
-
-    return false;
-  }
-
-  // Default: allow viewing
-  return true;
-}
-
-/**
- * Check if user can register for an event
- * User must be authenticated and event must be public or user must have access
- */
-export function canRegisterForEvent(user: AppUser | null, event: Event): boolean {
-  // Must be authenticated
-  if (!isAuthenticated(user)) {
-    return false;
-  }
-
-  // Admins can always register
-  if (isAdmin(user)) {
-    return true;
-  }
-
-  // Can only register for public events (unless admin)
-  // Private events would need special invitation logic
-  return event.visibilityId === 'public';
+export function canViewEvent(user: AppUser | null, event: Event): boolean {
+  return event.visibilityId === 'public' || isAdmin(user);
 }
 
 /**
@@ -167,22 +125,6 @@ export function canRegisterForEvent(user: AppUser | null, event: Event): boolean
  */
 export function canViewEventRegistrations(user: AppUser | null): boolean {
   return isAdmin(user);
-}
-
-/**
- * Check if user can view event tickets
- * Admins can view all tickets, regular users can only view their own
- */
-export function canViewEventTickets(user: AppUser | null, ticketUserId?: string): boolean {
-  if (isAdmin(user)) {
-    return true;
-  }
-
-  if (ticketUserId && user?.id === ticketUserId) {
-    return true;
-  }
-
-  return false;
 }
 
 /**

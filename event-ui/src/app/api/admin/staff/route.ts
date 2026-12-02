@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { ProfileRepository } from '@backend/repositories/ProfileRepository';
 import { requireOrganizer } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/staff
@@ -13,8 +15,8 @@ export async function GET() {
   try {
     await requireOrganizer();
 
-    const supabase = createAdminClient();
-    const repo = new ProfileRepository(supabase);
+    const db = getDb();
+    const repo = new ProfileRepository(db);
     const staff = await repo.getStaffProfiles();
 
     return NextResponse.json({ staff }, { status: 200 });

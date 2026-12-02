@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { requireAdmin } from '@/lib/auth';
 import { EventRepository } from '@backend/repositories/EventRepository';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/board-stats?eventId=<id>
@@ -12,13 +14,13 @@ export async function GET(request: NextRequest) {
   try {
     await requireAdmin();
 
-    const supabase = createAdminClient();
+    const db = getDb();
     const { searchParams } = new URL(request.url);
     const eventId = searchParams.get('eventId');
 
     // Return event list when no eventId provided
     if (!eventId) {
-      const repo = new EventRepository(supabase);
+      const repo = new EventRepository(db);
       const allEvents = await repo.listAllEvents();
       const events = allEvents
         .filter((e) => e.statusId === 'ongoing' || e.statusId === 'ticket_closed' || e.statusId === 'upcoming')
@@ -27,15 +29,11 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch all tickets for this event
-    const { data: tickets, error: ticketsError } = await supabase
-      .from('tickets')
-      .select('id, issued_to_name, ticket_number, payment_status, boarding_status, boarded_at, boarded_by_id, user_id, issued_to_email')
-      .eq('event_id', eventId)
-      .order('boarded_at', { ascending: false });
-
-    if (ticketsError) throw ticketsError;
-
-    const all = tickets ?? [];
+    const { rows: all } = await db.query(
+      `SELECT issued_to_name, ticket_number, payment_status, boarding_status, boarded_at, user_id, issued_to_email
+       FROM tickets WHERE event_id = $1 ORDER BY boarded_at DESC NULLS LAST`,
+      [eventId]
+    );
     const boarded = all.filter((t) => t.boarding_status === 'boarded');
     // Exclude 'not_coming' from all counts — they won't arrive
     const active = all.filter((t) => t.payment_status !== 'not_coming');
@@ -43,15 +41,16 @@ export async function GET(request: NextRequest) {
     const awaitingPayment = active.filter((t) => t.payment_status !== 'paid' && t.payment_status !== 'paid_bonus' && t.boarding_status !== 'boarded');
 
     // Meal counts from registrations of ALL registrants (not just boarded)
-    const { data: regRows } = await supabase
-      .from('event_registrations')
-      .select('vegetarian_meal_count, non_vegetarian_meal_count, kids_meal_count, user_id, email')
-      .eq('event_id', eventId);
+    const { rows: regRows } = await db.query(
+      `SELECT vegetarian_meal_count, non_vegetarian_meal_count, kids_meal_count, user_id, email
+       FROM event_registrations WHERE event_id = $1`,
+      [eventId]
+    );
 
     // Build lookup by user_id and email
     const regByUserId = new Map<string, any>();
     const regByEmail = new Map<string, any>();
-    for (const r of regRows ?? []) {
+    for (const r of regRows) {
       if (r.user_id) regByUserId.set(r.user_id, r);
       if (r.email) regByEmail.set(r.email.toLowerCase(), r);
     }

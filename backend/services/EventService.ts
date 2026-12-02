@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 import { Event } from '../../event-ui/src/models/event';
 import { AppUser } from '../../event-ui/src/models/user';
 import { EventRepository } from '../repositories/EventRepository';
@@ -11,8 +11,8 @@ import { canCreateEvent, canEditEvent, canDeleteEvent, requireAdmin, canViewEven
 export class EventService {
   private eventRepo: EventRepository;
 
-  constructor(private supabase: SupabaseClient) {
-    this.eventRepo = new EventRepository(supabase);
+  constructor(private db: Db) {
+    this.eventRepo = new EventRepository(db);
   }
 
   /**
@@ -35,13 +35,13 @@ export class EventService {
    * Get event details by ID
    * Checks visibility permissions
    */
-  async getEventById(eventId: string, user: AppUser | null, isRegistered: boolean = false): Promise<Event | null> {
+  async getEventById(eventId: string, user: AppUser | null): Promise<Event | null> {
     const event = await this.eventRepo.getEventById(eventId);
     
     if (!event) return null;
 
     // Check if user can view this event
-    if (!canViewEvent(user, event, isRegistered)) {
+    if (!canViewEvent(user, event)) {
       return null; // Or throw AuthorizationError
     }
 

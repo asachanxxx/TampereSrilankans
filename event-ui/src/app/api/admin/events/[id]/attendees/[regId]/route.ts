@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { RegistrationRepository } from '@backend/repositories/RegistrationRepository';
+import { TicketRepository } from '@backend/repositories/TicketRepository';
 import { ChildrenRepository } from '@backend/repositories/ChildrenRepository';
 import { requireAdmin } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * PATCH /api/admin/events/[id]/attendees/[regId]
@@ -50,8 +53,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
     }
 
-    const supabase = createAdminClient();
-    const repo = new RegistrationRepository(supabase);
+    const db = getDb();
+    const repo = new RegistrationRepository(db);
 
     let registration = null;
     if (Object.keys(fields).length > 0) {
@@ -65,21 +68,10 @@ export async function PATCH(
       // Find the ticket via (user_id, event_id) or (email, event_id) for guests
       const reg = registration ?? await repo.getRegistrationById(params.regId);
       if (reg) {
-        let ticketQuery = supabase
-          .from('tickets')
-          .select('id')
-          .eq('event_id', reg.eventId);
-
-        if (reg.userId) {
-          ticketQuery = ticketQuery.eq('user_id', reg.userId);
-        } else {
-          ticketQuery = ticketQuery.is('user_id', null).eq('issued_to_email', reg.email);
-        }
-
-        const { data: ticketData } = await ticketQuery.single();
-        if (ticketData?.id) {
-          const childrenRepo = new ChildrenRepository(supabase);
-          await childrenRepo.replaceChildren(ticketData.id, children);
+        const ticket = await new TicketRepository(db).getTicketForRegistration(reg);
+        if (ticket) {
+          const childrenRepo = new ChildrenRepository(db);
+          await childrenRepo.replaceChildren(ticket.id, children);
         }
       }
     }

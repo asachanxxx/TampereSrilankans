@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { requireAdmin } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 type ReportType = 'attendees' | 'meals' | 'children' | 'paid_tickets' | 'financial_summary';
 
@@ -33,20 +35,18 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid or missing type parameter' }, { status: 400 });
     }
 
-    const supabase = createAdminClient();
+    const db = getDb();
     const eventId = params.id;
 
     // ── Meals report ────────────────────────────────────────────────────────
     if (type === 'meals') {
-      const { data: regs, error } = await supabase
-        .from('event_registrations')
-        .select('full_name, whatsapp_number, vegetarian_meal_count, non_vegetarian_meal_count, kids_meal_count, other_preferences')
-        .eq('event_id', eventId)
-        .order('full_name', { ascending: true });
+      const { rows: regs } = await db.query(
+          `SELECT full_name, whatsapp_number, vegetarian_meal_count, non_vegetarian_meal_count, kids_meal_count, other_preferences
+           FROM event_registrations WHERE event_id = $1 ORDER BY full_name`,
+          [eventId]
+        );
 
-      if (error) throw error;
-
-      const rows = (regs ?? []).map((r) => ({
+      const rows = regs.map((r) => ({
         fullName: r.full_name,
         whatsapp: r.whatsapp_number ?? '',
         vegMeals: r.vegetarian_meal_count ?? 0,
@@ -60,15 +60,13 @@ export async function GET(
 
     // ── Children report ──────────────────────────────────────────────────────
     if (type === 'children') {
-      const { data: regs, error } = await supabase
-        .from('event_registrations')
-        .select('full_name, whatsapp_number, children_under_7_count, children_over_7_count, children_names_and_ages')
-        .eq('event_id', eventId)
-        .order('full_name', { ascending: true });
+      const { rows: regs } = await db.query(
+          `SELECT full_name, whatsapp_number, children_under_7_count, children_over_7_count, children_names_and_ages
+           FROM event_registrations WHERE event_id = $1 ORDER BY full_name`,
+          [eventId]
+        );
 
-      if (error) throw error;
-
-      const rows = (regs ?? []).map((r) => ({
+      const rows = regs.map((r) => ({
         fullName: r.full_name,
         whatsapp: r.whatsapp_number ?? '',
         under7: r.children_under_7_count ?? 0,
@@ -82,23 +80,21 @@ export async function GET(
 
     // ── Paid Tickets report ──────────────────────────────────────────────────
     if (type === 'paid_tickets') {
-      const [{ data: tix, error: tixErr }, { data: regs, error: regErr }] = await Promise.all([
-        supabase
-          .from('tickets')
-          .select('ticket_number, issued_to_name, issued_to_email, payment_status, boarding_status, paid_at, user_id')
-          .eq('event_id', eventId)
-          .order('issued_to_name', { ascending: true }),
-        supabase
-          .from('event_registrations')
-          .select('user_id, email, spouse_name, children_over_7_count')
-          .eq('event_id', eventId),
+      const [{ rows: tix }, { rows: regs }] = await Promise.all([
+        db.query(
+          `SELECT ticket_number, issued_to_name, issued_to_email, payment_status, boarding_status, paid_at, user_id
+           FROM tickets WHERE event_id = $1 ORDER BY issued_to_name`,
+          [eventId]
+        ),
+        db.query(
+          `SELECT user_id, email, spouse_name, children_over_7_count
+           FROM event_registrations WHERE event_id = $1`,
+          [eventId]
+        ),
       ]);
 
-      if (tixErr) throw tixErr;
-      if (regErr) throw regErr;
-
-      const regByUserId = new Map((regs ?? []).filter((r) => r.user_id).map((r) => [r.user_id!, r]));
-      const regByEmail = new Map((regs ?? []).map((r) => [r.email?.toLowerCase() ?? '', r]));
+      const regByUserId = new Map(regs.filter((r) => r.user_id).map((r) => [r.user_id!, r]));
+      const regByEmail = new Map(regs.map((r) => [r.email?.toLowerCase() ?? '', r]));
 
       const statusLabel = (t: { boarding_status: string | null; payment_status: string | null }) => {
         if (t.boarding_status === 'boarded') return 'Boarded';
@@ -109,7 +105,7 @@ export async function GET(
         return 'Unpaid';
       };
 
-      const rows = (tix ?? []).map((t) => {
+      const rows = tix.map((t) => {
         const reg = (t.user_id ? regByUserId.get(t.user_id) : undefined)
           ?? regByEmail.get((t.issued_to_email ?? '').toLowerCase());
         const adults = 1 + (reg?.spouse_name?.trim() ? 1 : 0);
@@ -128,21 +124,19 @@ export async function GET(
 
     // ── Financial Summary report ─────────────────────────────────────────────
     if (type === 'financial_summary') {
-      const [{ data: event }, { data: tix, error: tixErr }, { data: regs, error: regErr }] = await Promise.all([
-        supabase.from('events').select('payment_instructions').eq('id', eventId).single(),
-        supabase
-          .from('tickets')
-          .select('ticket_number, payment_status, boarding_status, user_id, issued_to_email')
-          .eq('event_id', eventId)
-          .order('ticket_number', { ascending: true }),
-        supabase
-          .from('event_registrations')
-          .select('user_id, email, spouse_name, children_over_7_count')
-          .eq('event_id', eventId),
+      const [{ rows: [event] }, { rows: tix }, { rows: regs }] = await Promise.all([
+        db.query('SELECT payment_instructions FROM events WHERE id = $1', [eventId]),
+        db.query(
+          `SELECT ticket_number, payment_status, boarding_status, user_id, issued_to_email
+           FROM tickets WHERE event_id = $1 ORDER BY ticket_number`,
+          [eventId]
+        ),
+        db.query(
+          `SELECT user_id, email, spouse_name, children_over_7_count
+           FROM event_registrations WHERE event_id = $1`,
+          [eventId]
+        ),
       ]);
-
-      if (tixErr) throw tixErr;
-      if (regErr) throw regErr;
 
       const pi = event?.payment_instructions as any;
       // JSONB is stored with camelCase keys (serialised directly from TypeScript)
@@ -153,8 +147,8 @@ export async function GET(
         typeof pi?.childTicketPrice === 'number' ? pi.childTicketPrice : 0;
       const currency: string = pi?.currency ?? 'EUR';
 
-      const regByUserId = new Map((regs ?? []).filter((r) => r.user_id).map((r) => [r.user_id!, r]));
-      const regByEmail  = new Map((regs ?? []).map((r) => [r.email?.toLowerCase() ?? '', r]));
+      const regByUserId = new Map(regs.filter((r) => r.user_id).map((r) => [r.user_id!, r]));
+      const regByEmail  = new Map(regs.map((r) => [r.email?.toLowerCase() ?? '', r]));
 
       const statusLabel = (t: { boarding_status: string | null; payment_status: string | null }) => {
         if (t.boarding_status === 'boarded') return 'Boarded';
@@ -165,7 +159,7 @@ export async function GET(
         return 'Unpaid';
       };
 
-      const rows = (tix ?? []).map((t) => {
+      const rows = tix.map((t) => {
         const reg = (t.user_id ? regByUserId.get(t.user_id) : undefined)
           ?? regByEmail.get((t.issued_to_email ?? '').toLowerCase());
         const adultCount = 1 + (reg?.spouse_name?.trim() ? 1 : 0);
@@ -184,35 +178,34 @@ export async function GET(
     }
 
     // ── Attendees report ─────────────────────────────────────────────────────
-    const [{ data: regs, error: regErr }, { data: tix, error: tixErr }] = await Promise.all([
-      supabase
-        .from('event_registrations')
-        .select('user_id, full_name, email, whatsapp_number, spouse_name, children_under_7_count, children_over_7_count')
-        .eq('event_id', eventId)
-        .order('full_name', { ascending: true }),
-      supabase
-        .from('tickets')
-        .select('user_id, payment_status, boarding_status, assigned_to_id')
-        .eq('event_id', eventId),
+    const [{ rows: regs }, { rows: tix }] = await Promise.all([
+      db.query(
+          `SELECT user_id, full_name, email, whatsapp_number, spouse_name, children_under_7_count, children_over_7_count
+           FROM event_registrations WHERE event_id = $1 ORDER BY full_name`,
+          [eventId]
+        ),
+      db.query(
+          `SELECT user_id, payment_status, boarding_status, assigned_to_id
+           FROM tickets WHERE event_id = $1`,
+          [eventId]
+        ),
     ]);
 
-    if (regErr) throw regErr;
-    if (tixErr) throw tixErr;
-
     // Resolve staff display names in one query
-    const assignedIds = [...new Set((tix ?? []).filter((t) => t.assigned_to_id).map((t) => t.assigned_to_id as string))];
-    const { data: profileRows } = assignedIds.length > 0
-      ? await supabase.from('profiles').select('id, display_name').in('id', assignedIds)
-      : { data: [] as { id: string; display_name: string }[] };
+    const assignedIds = [...new Set(tix.filter((t) => t.assigned_to_id).map((t) => t.assigned_to_id as string))];
+    const { rows: profileRows } = await db.query(
+      'SELECT id, display_name FROM profiles WHERE id = ANY($1::uuid[])',
+      [assignedIds]
+    );
 
     const profileMap: Record<string, string> = Object.fromEntries(
-      (profileRows ?? []).map((p) => [p.id, p.display_name])
+      profileRows.map((p) => [p.id, p.display_name])
     );
     const ticketByUser: Record<string, typeof tix[0]> = Object.fromEntries(
-      (tix ?? []).filter((t) => t.user_id).map((t) => [t.user_id!, t])
+      tix.filter((t) => t.user_id).map((t) => [t.user_id!, t])
     );
 
-    const rows = (regs ?? []).map((r) => {
+    const rows = regs.map((r) => {
       const ticket = r.user_id ? ticketByUser[r.user_id] : undefined;
       return {
         fullName: r.full_name,

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { PermissionsRepository } from '@backend/repositories/PermissionsRepository';
 import { invalidatePermissionCache } from '@backend/policies/accessControl';
 import { requireAdmin } from '../../../../lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/permissions
@@ -11,8 +13,8 @@ import { requireAdmin } from '../../../../lib/auth';
 export async function GET(_request: NextRequest) {
   try {
     await requireAdmin();
-    const supabase = await createClient();
-    const repo = new PermissionsRepository(supabase);
+    const db = getDb();
+    const repo = new PermissionsRepository(db);
 
     const [permissions, rolePermissions] = await Promise.all([
       repo.getAllPermissions(),
@@ -38,8 +40,8 @@ export async function GET(_request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await requireAdmin();
-    const supabase = await createClient();
-    const repo = new PermissionsRepository(supabase);
+    const db = getDb();
+    const repo = new PermissionsRepository(db);
 
     const body = await request.json();
     const { role, permissionId, grant } = body as {

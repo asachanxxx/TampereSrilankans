@@ -1,160 +1,62 @@
-import { SupabaseClient } from '@supabase/supabase-js';
-import { AppUser } from '../../event-ui/src/models/user';
+import type { Db } from '../lib/db';
+import { AppUser, UserRole } from '../../event-ui/src/models/user';
 
 /**
- * ProfileRepository - Data access layer for profiles table
+ * ProfileRepository - staff who have signed in through Keycloak.
+ * Names, emails and roles are copied from Keycloak and must not be edited here.
  */
 export class ProfileRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
-  /**
-   * Get user profile by ID
-   */
   async getProfileById(userId: string): Promise<AppUser | null> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return this.mapToAppUser(data);
+    const { rows } = await this.db.query('SELECT * FROM profiles WHERE id = $1', [userId]);
+    return rows[0] ? this.mapToAppUser(rows[0]) : null;
   }
 
   /**
-   * Get user profile by email
-   * Note: This requires listing all users and filtering - inefficient for large datasets
+   * Create or refresh a profile from Keycloak data.
    */
-  async getProfileByEmail(email: string): Promise<AppUser | null> {
-    // Query profiles table directly (assumes we store email or can join with auth)
-    // For production, consider maintaining email in profiles table
-    
-    // For now, we'll query by searching through auth users
-    // This is a workaround since auth.admin doesn't have getUserByEmail in latest version
-    const { data } = await this.supabase.auth.admin.listUsers();
-    
-    const authUser = data.users.find(u => u.email === email);
-    if (!authUser) return null;
-
-    return this.getProfileById(authUser.id);
+  async upsertProfile(
+    userId: string,
+    displayName: string,
+    email: string | null,
+    role: UserRole
+  ): Promise<AppUser> {
+    const { rows } = await this.db.query(
+      `INSERT INTO profiles (id, display_name, email, role) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (id) DO UPDATE SET display_name = $2, email = $3, role = $4
+       RETURNING *`,
+      [userId, displayName, email, role]
+    );
+    return this.mapToAppUser(rows[0]);
   }
 
-  /**
-   * Create a new profile (called after user registration)
-   */
-  async createProfile(userId: string, displayName: string, email: string, role: 'user' | 'admin' = 'user'): Promise<AppUser> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .insert([{
-        id: userId,
-        display_name: displayName,
-        email: email,
-        role: role,
-        created_at: new Date().toISOString(),
-      }])
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return this.mapToAppUser(data, email);
+  async setRole(userId: string, role: UserRole): Promise<void> {
+    await this.db.query('UPDATE profiles SET role = $2 WHERE id = $1', [userId, role]);
   }
 
-  /**
-   * Update user profile
-   */
-  async updateProfile(userId: string, updates: { displayName?: string; email?: string; role?: 'user' | 'member' | 'moderator' | 'organizer' | 'admin' }): Promise<AppUser> {
-    const dbUpdates: any = {};
-    if (updates.displayName !== undefined) dbUpdates.display_name = updates.displayName;
-    if (updates.email !== undefined) dbUpdates.email = updates.email;
-    if (updates.role !== undefined) dbUpdates.role = updates.role;
-
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .update(dbUpdates)
-      .eq('id', userId)
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // Get email from auth
-    const { data: authData } = await this.supabase.auth.admin.getUserById(userId);
-    const email = authData.user?.email || 'unknown@example.com';
-
-    return this.mapToAppUser(data, email);
-  }
-
-  /**
-   * Get all profiles (admin only)
-   */
   async getAllProfiles(): Promise<AppUser[]> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    // Fetch all auth users to resolve emails
-    const { data: authData } = await this.supabase.auth.admin.listUsers({ perPage: 1000 });
-    const emailMap: Record<string, string> = {};
-    for (const u of authData?.users ?? []) {
-      if (u.email) emailMap[u.id] = u.email;
-    }
-
-    return (data || []).map((row) => this.mapToAppUser(row, emailMap[row.id] || 'unknown@example.com'));
+    const { rows } = await this.db.query('SELECT * FROM profiles ORDER BY created_at DESC');
+    return rows.map((row) => this.mapToAppUser(row));
   }
 
-  /**
-   * Delete a profile
-   */
   /**
    * Get all staff profiles (organizer, moderator, admin).
    * Used to populate assignment dropdowns.
    */
   async getStaffProfiles(): Promise<AppUser[]> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*')
-      .in('role', ['organizer', 'moderator', 'admin'])
-      .order('role')
-      .order('display_name');
-
-    if (error) throw error;
-    return (data || []).map((row) => this.mapToAppUser(row));
+    const { rows } = await this.db.query(
+      `SELECT * FROM profiles WHERE role IN ('organizer','moderator','admin') ORDER BY role, display_name`
+    );
+    return rows.map((row) => this.mapToAppUser(row));
   }
 
-  async deleteProfile(userId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('profiles')
-      .delete()
-      .eq('id', userId);
-
-    if (error) throw error;
-  }
-
-  /**
-   * Check if user is admin
-   */
-  async isAdmin(userId: string): Promise<boolean> {
-    const profile = await this.getProfileById(userId);
-    return profile?.role === 'admin';
-  }
-
-  /**
-   * Map database row to AppUser model
-   */
-  private mapToAppUser(row: any, email?: string): AppUser {
+  private mapToAppUser(row: any): AppUser {
     return {
       id: row.id,
       name: row.display_name,
       displayName: row.display_name,
-      email: email || row.email || 'unknown@example.com',
+      email: row.email || 'unknown@example.com',
       role: row.role,
       createdAt: row.created_at,
     };

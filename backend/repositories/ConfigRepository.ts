@@ -1,31 +1,21 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 
 export class ConfigRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
    * Get a single config value by key. Returns null if not found.
    */
   async getConfig(key: string): Promise<string | null> {
-    const { data, error } = await this.supabase
-      .from('app_config')
-      .select('value')
-      .eq('key', key)
-      .single();
-
-    if (error || !data) return null;
-    return data.value;
+    const { rows } = await this.db.query('SELECT value FROM app_config WHERE key = $1', [key]);
+    return rows[0]?.value ?? null;
   }
 
   /**
    * Get all config values as a plain key→value record.
    */
   async getAllConfig(): Promise<Record<string, string>> {
-    const { data, error } = await this.supabase
-      .from('app_config')
-      .select('key, value');
-
-    if (error || !data) return {};
-    return Object.fromEntries(data.map((row) => [row.key, row.value]));
+    const { rows } = await this.db.query('SELECT key, value FROM app_config');
+    return Object.fromEntries(rows.map((row) => [row.key, row.value]));
   }
 }

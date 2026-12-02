@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { TicketRepository } from '@backend/repositories/TicketRepository';
 import { requireAdmin } from '@/lib/auth';
 import { TicketStage } from '@/models/ticket';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * PATCH /api/admin/events/[id]/tickets/[ticketId]
@@ -111,8 +113,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
     }
 
-    const supabase = createAdminClient();
-    const repo = new TicketRepository(supabase);
+    const db = getDb();
+    const repo = new TicketRepository(db);
 
     const ticket = await repo.adminUpdateTicket(params.ticketId, fields);
 

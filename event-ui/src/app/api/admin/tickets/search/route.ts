@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { TicketService } from '@backend/services/TicketService';
 import { requireAuth } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/tickets/search?q=<query>
@@ -18,8 +20,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ tickets: [] });
     }
 
-    const supabase = createAdminClient();
-    const ticketService = new TicketService(supabase);
+    const db = getDb();
+    const ticketService = new TicketService(db);
     const tickets = await ticketService.searchTickets(q, actor);
 
     return NextResponse.json({ tickets });

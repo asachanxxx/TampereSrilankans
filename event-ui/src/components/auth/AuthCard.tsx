@@ -18,7 +18,7 @@ export function AuthCard({ children }: AuthCardProps) {
             </div>
           </div>
           <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-          <CardDescription>Sign in to manage your events</CardDescription>
+          <CardDescription>Sri Lankan Association in Tampere</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {children}

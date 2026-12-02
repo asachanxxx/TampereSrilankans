@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { EventRepository } from '@backend/repositories/EventRepository';
 import { requireOrganizer } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/events/active
@@ -13,8 +15,8 @@ export async function GET() {
   try {
     await requireOrganizer();
 
-    const supabase = createAdminClient();
-    const repo = new EventRepository(supabase);
+    const db = getDb();
+    const repo = new EventRepository(db);
 
     // Fetch all events then filter for active statuses
     const allEvents = await repo.listAllEvents();
@@ -27,12 +29,12 @@ export async function GET() {
     const ticketStatsMap: Record<string, { total: number; assigned: number; paymentSent: number; paidOrBoarded: number }> = {};
 
     if (activeEventIds.length > 0) {
-      const { data: ticketRows } = await supabase
-        .from('tickets')
-        .select('event_id, assigned_to_id, payment_status, boarding_status')
-        .in('event_id', activeEventIds);
+      const { rows: ticketRows } = await db.query(
+        'SELECT event_id, assigned_to_id, payment_status, boarding_status FROM tickets WHERE event_id = ANY($1::uuid[])',
+        [activeEventIds]
+      );
 
-      for (const t of ticketRows ?? []) {
+      for (const t of ticketRows) {
         if (!ticketStatsMap[t.event_id]) {
           ticketStatsMap[t.event_id] = { total: 0, assigned: 0, paymentSent: 0, paidOrBoarded: 0 };
         }

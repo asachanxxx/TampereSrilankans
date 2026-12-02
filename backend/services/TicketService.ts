@@ -1,10 +1,11 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 import { Ticket } from '../../event-ui/src/models/ticket';
 import { EventPaymentInstructions } from '../../event-ui/src/models/event';
 import { AppUser } from '../../event-ui/src/models/user';
 import { Registration } from '../../event-ui/src/models/registration';
 import { TicketRepository, SearchTicketResult } from '../repositories/TicketRepository';
 import { RegistrationRepository } from '../repositories/RegistrationRepository';
+import { EventRepository } from '../repositories/EventRepository';
 import { RegistrationValidator } from '../validators/RegistrationValidator';
 import { requireAuth, isAdmin, isOrganizer, AuthorizationError } from '../policies/accessControl';
 import { TemplateService, TemplateData } from './TemplateService';
@@ -15,36 +16,24 @@ import { TemplateService, TemplateData } from './TemplateService';
 export class TicketService {
   private ticketRepo: TicketRepository;
   private registrationRepo: RegistrationRepository;
+  private eventRepo: EventRepository;
 
-  constructor(private supabase: SupabaseClient) {
-    this.ticketRepo = new TicketRepository(supabase);
-    this.registrationRepo = new RegistrationRepository(supabase);
+  constructor(private db: Db) {
+    this.ticketRepo = new TicketRepository(db);
+    this.registrationRepo = new RegistrationRepository(db);
+    this.eventRepo = new EventRepository(db);
   }
 
   /**
-   * Generate a ticket for a user
-   * Typically called automatically after registration
+   * Generate a ticket for a visitor
+   * Called automatically after registration
    */
-  async generateTicket(
-    userId: string | null,
-    eventId: string,
-    issuedToName: string,
-    issuedToEmail: string
-  ): Promise<Ticket> {
-    // Validate inputs
-    RegistrationValidator.validateTicketGeneration(userId, eventId, issuedToName, issuedToEmail);
+  async generateTicket(eventId: string, issuedToName: string, issuedToEmail: string): Promise<Ticket> {
+    RegistrationValidator.validateTicketGeneration(null, eventId, issuedToName, issuedToEmail);
 
-    // Check if ticket already exists for this user/event
-    const existingTicket = userId
-      ? await this.ticketRepo.getUserTicketForEvent(userId, eventId)
-      : await this.ticketRepo.getGuestTicketForEvent(issuedToEmail, eventId);
-    if (existingTicket) {
-      // Return existing ticket instead of creating duplicate
-      return existingTicket;
-    }
-
-    // Create new ticket
-    return this.ticketRepo.createTicket(userId, eventId, issuedToName, issuedToEmail);
+    // Return the existing ticket instead of creating a duplicate
+    const existing = await this.ticketRepo.getGuestTicketForEvent(issuedToEmail, eventId);
+    return existing ?? this.ticketRepo.createTicket(eventId, issuedToName, issuedToEmail);
   }
 
   /**
@@ -60,41 +49,6 @@ export class TicketService {
   }
 
   /**
-   * Get user's ticket for a specific event
-   */
-  async getUserTicketForEvent(
-    userId: string,
-    eventId: string,
-    requestingUser?: AppUser | null
-  ): Promise<Ticket | null> {
-    // If requesting user provided, check authorization
-    if (requestingUser !== undefined) {
-      requireAuth(requestingUser);
-
-      // Users can only see their own tickets (unless admin)
-      if (requestingUser!.id !== userId && !isAdmin(requestingUser)) {
-        throw new Error('You can only view your own tickets');
-      }
-    }
-
-    return this.ticketRepo.getUserTicketForEvent(userId, eventId);
-  }
-
-  /**
-   * Get all tickets for a user
-   */
-  async getUserTickets(userId: string, requestingUser: AppUser | null): Promise<Ticket[]> {
-    requireAuth(requestingUser);
-
-    // Users can only see their own tickets (unless admin)
-    if (requestingUser!.id !== userId && !isAdmin(requestingUser)) {
-      throw new Error('You can only view your own tickets');
-    }
-
-    return this.ticketRepo.getUserTickets(userId);
-  }
-
-  /**
    * Get all tickets for an event (admin only)
    */
   async getEventTickets(eventId: string, user: AppUser | null): Promise<Ticket[]> {
@@ -104,21 +58,6 @@ export class TicketService {
     }
 
     return this.ticketRepo.getEventTickets(eventId);
-  }
-
-  /**
-   * Verify ticket validity
-   * Returns ticket if valid, null if invalid
-   */
-  async verifyTicket(ticketNumber: string): Promise<{ valid: boolean; ticket: Ticket | null }> {
-    const ticket = await this.getTicketByNumber(ticketNumber);
-    
-    if (!ticket) {
-      return { valid: false, ticket: null };
-    }
-
-    // Ticket exists and is valid
-    return { valid: true, ticket };
   }
 
   /**
@@ -193,17 +132,12 @@ export class TicketService {
     // paymentStatus === 'payment_sent' → allow resend (regenerate messages, update timestamp)
 
     // Fetch event payment instructions
-    const { data: eventRow, error: eventError } = await this.supabase
-      .from('events')
-      .select('title, payment_instructions')
-      .eq('id', ticket.eventId)
-      .single();
-    if (eventError) throw eventError;
+    const eventRow = await this.eventRepo.getEventById(ticket.eventId);
 
     const updatedTicket = await this.ticketRepo.markPaymentSent(ticketId);
 
     const instructions: EventPaymentInstructions | null =
-      eventRow?.payment_instructions ?? null;
+      eventRow?.paymentInstructions ?? null;
     const hasInstructions = instructions !== null;
 
     // Fetch registration to get adult/child counts for price breakdown
@@ -274,15 +208,10 @@ export class TicketService {
     const ticket = await this.ticketRepo.getTicketById(ticketId);
     if (!ticket) throw new Error('Ticket not found');
 
-    const { data: eventRow, error: eventError } = await this.supabase
-      .from('events')
-      .select('title, payment_instructions')
-      .eq('id', ticket.eventId)
-      .single();
-    if (eventError) throw eventError;
+    const eventRow = await this.eventRepo.getEventById(ticket.eventId);
 
     const instructions: EventPaymentInstructions | null =
-      eventRow?.payment_instructions ?? null;
+      eventRow?.paymentInstructions ?? null;
     const hasInstructions = instructions !== null;
 
     // Fetch registration to get adult/child counts for price breakdown
@@ -344,15 +273,10 @@ export class TicketService {
     const ticket = await this.ticketRepo.getTicketById(ticketId);
     if (!ticket) throw new Error('Ticket not found');
 
-    const { data: eventRow, error: eventError } = await this.supabase
-      .from('events')
-      .select('title, payment_instructions')
-      .eq('id', ticket.eventId)
-      .single();
-    if (eventError) throw eventError;
+    const eventRow = await this.eventRepo.getEventById(ticket.eventId);
 
     const instructions: EventPaymentInstructions | null =
-      eventRow?.payment_instructions ?? null;
+      eventRow?.paymentInstructions ?? null;
 
     const registration = await this.registrationRepo.getRegistrationForTicket(
       ticket.userId,

@@ -1,60 +1,21 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import { Db, insertRow, updateRow } from '../lib/db';
 import { Registration, RegistrationFormData } from '../../event-ui/src/models/registration';
 
 /**
  * RegistrationRepository - Data access layer for event_registrations table
  */
 export class RegistrationRepository {
-  constructor(private supabase: SupabaseClient) {}
+  constructor(private db: Db) {}
 
   /**
-   * Register a user for an event
-   * Returns null if already registered (duplicate constraint)
-   */
-  async registerUser(userId: string, eventId: string, data: RegistrationFormData): Promise<Registration | null> {
-    const { data: row, error } = await this.supabase
-      .from('event_registrations')
-      .insert([{
-        user_id: userId,
-        event_id: eventId,
-        registered_at: new Date().toISOString(),
-        full_name: data.fullName,
-        whatsapp_number: data.whatsappNumber ?? null,
-        email: data.email,
-        spouse_name: data.spouseName ?? null,
-        children_under_7_count: data.childrenUnder7Count ?? 0,
-        children_over_7_count: data.childrenOver7Count ?? 0,
-        children_names_and_ages: data.childrenNamesAndAges ?? null,
-        vegetarian_meal_count: data.vegetarianMealCount ?? 0,
-        non_vegetarian_meal_count: data.nonVegetarianMealCount ?? 0,
-        kids_meal_count: data.kidsMealCount ?? 0,
-        other_preferences: data.otherPreferences ?? null,
-        consent_to_store_personal_data: data.consentToStorePersonalData,
-      }])
-      .select()
-      .single();
-
-    if (error) {
-      // Check if it's a duplicate registration
-      if (error.code === '23505') { // Unique constraint violation
-        return null;
-      }
-      throw error;
-    }
-
-    return this.mapToRegistration(row);
-  }
-
-  /**
-   * Register a guest (user_id = null) for an event
+   * Register a visitor for an event.
+   * Returns null if the email is already registered (unique index).
    */
   async registerGuest(eventId: string, data: RegistrationFormData): Promise<Registration | null> {
-    const { data: row, error } = await this.supabase
-      .from('event_registrations')
-      .insert([{
+    try {
+      const row = await insertRow(this.db, 'event_registrations', {
         user_id: null,
         event_id: eventId,
-        registered_at: new Date().toISOString(),
         full_name: data.fullName,
         whatsapp_number: data.whatsappNumber ?? null,
         email: data.email,
@@ -67,104 +28,45 @@ export class RegistrationRepository {
         kids_meal_count: data.kidsMealCount ?? 0,
         other_preferences: data.otherPreferences ?? null,
         consent_to_store_personal_data: data.consentToStorePersonalData,
-      }])
-      .select()
-      .single();
-
-    if (error) {
-      if (error.code === '23505') return null; // Duplicate (guest email uniqueness index)
+      });
+      return this.mapToRegistration(row);
+    } catch (error: any) {
+      if (error.code === '23505') return null; // unique_violation
       throw error;
     }
-
-    return this.mapToRegistration(row);
   }
 
   /**
-   * Check if an email is already registered for an event (for guest deduplication)
+   * Check if an email is already registered for an event
    */
   async isEmailRegisteredForEvent(email: string, eventId: string): Promise<boolean> {
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .select('id')
-      .eq('email', email)
-      .eq('event_id', eventId)
-      .limit(1);
-
-    if (error) throw error;
-    return (data?.length ?? 0) > 0;
+    const { rows } = await this.db.query(
+      'SELECT 1 FROM event_registrations WHERE email = $1 AND event_id = $2 LIMIT 1',
+      [email, eventId]
+    );
+    return rows.length > 0;
   }
 
   /**
-   * Check if a user is already registered for an event
-   */
-  async isUserRegistered(userId: string, eventId: string): Promise<boolean> {
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('event_id', eventId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return false; // Not found
-      throw error;
-    }
-
-    return !!data;
-  }
-
-  /**
-   * Get all registrations for a user
-   */
-  async getUserRegistrations(userId: string): Promise<Registration[]> {
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .select('*')
-      .eq('user_id', userId)
-      .order('registered_at', { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToRegistration);
-  }
-
-  /**
-   * Get all registrations for an event (admin only)
+   * Get all registrations for an event
    */
   async getEventRegistrations(eventId: string): Promise<Registration[]> {
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .select('*')
-      .eq('event_id', eventId)
-      .order('registered_at', { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map(this.mapToRegistration);
+    const { rows } = await this.db.query(
+      'SELECT * FROM event_registrations WHERE event_id = $1 ORDER BY registered_at DESC',
+      [eventId]
+    );
+    return rows.map(this.mapToRegistration);
   }
 
   /**
    * Get registration count for an event
    */
   async getEventRegistrationCount(eventId: string): Promise<number> {
-    const { count, error } = await this.supabase
-      .from('event_registrations')
-      .select('*', { count: 'exact', head: true })
-      .eq('event_id', eventId);
-
-    if (error) throw error;
-    return count || 0;
-  }
-
-  /**
-   * Cancel a registration
-   */
-  async cancelRegistration(userId: string, eventId: string): Promise<void> {
-    const { error } = await this.supabase
-      .from('event_registrations')
-      .delete()
-      .eq('user_id', userId)
-      .eq('event_id', eventId);
-
-    if (error) throw error;
+    const { rows } = await this.db.query(
+      'SELECT count(*)::int AS n FROM event_registrations WHERE event_id = $1',
+      [eventId]
+    );
+    return rows[0].n;
   }
 
   /**
@@ -199,20 +101,13 @@ export class RegistrationRepository {
     if (fields.kidsMealCount !== undefined)          dbUpdates.kids_meal_count = fields.kidsMealCount;
     if ('otherPreferences' in fields)               dbUpdates.other_preferences = fields.otherPreferences ?? null;
 
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .update(dbUpdates)
-      .eq('id', registrationId)
-      .select()
-      .single();
-
-    if (error) throw error;
-    if (!data) throw new Error('Registration not found');
-    return this.mapToRegistration(data);
+    const row = await updateRow(this.db, 'event_registrations', registrationId, dbUpdates);
+    if (!row) throw new Error('Registration not found');
+    return this.mapToRegistration(row);
   }
 
   /**
-   * Get registration linked to a ticket (by userId+eventId for authenticated, email+eventId for guests).
+   * Get registration linked to a ticket (by userId+eventId for old account-based ones, email+eventId otherwise).
    * Returns null if not found — callers should handle gracefully.
    */
   async getRegistrationForTicket(
@@ -220,41 +115,24 @@ export class RegistrationRepository {
     email: string,
     eventId: string
   ): Promise<Registration | null> {
-    let query = this.supabase
-      .from('event_registrations')
-      .select('*')
-      .eq('event_id', eventId);
-
-    if (userId) {
-      query = query.eq('user_id', userId);
-    } else {
-      query = query.is('user_id', null).eq('email', email);
-    }
-
-    const { data, error } = await query.limit(1).single();
-    if (error) {
-      if (error.code === 'PGRST116') return null;
-      throw error;
-    }
-    return data ? this.mapToRegistration(data) : null;
+    const { rows } = userId
+      ? await this.db.query(
+          'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 LIMIT 1',
+          [eventId, userId]
+        )
+      : await this.db.query(
+          'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id IS NULL AND email = $2 LIMIT 1',
+          [eventId, email]
+        );
+    return rows[0] ? this.mapToRegistration(rows[0]) : null;
   }
 
   /**
    * Get registration by ID
    */
   async getRegistrationById(registrationId: string): Promise<Registration | null> {
-    const { data, error } = await this.supabase
-      .from('event_registrations')
-      .select('*')
-      .eq('id', registrationId)
-      .single();
-
-    if (error) {
-      if (error.code === 'PGRST116') return null; // Not found
-      throw error;
-    }
-
-    return this.mapToRegistration(data);
+    const { rows } = await this.db.query('SELECT * FROM event_registrations WHERE id = $1', [registrationId]);
+    return rows[0] ? this.mapToRegistration(rows[0]) : null;
   }
 
   /**

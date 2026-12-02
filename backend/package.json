@@ -6,14 +6,14 @@
   "scripts": {
     "type-check": "tsc --noEmit"
   },
-  "keywords": ["event-management", "backend", "supabase"],
+  "keywords": ["event-management", "backend"],
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0",
-    "@supabase/ssr": "^0.1.0"
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@types/node": "^20.11.19",
     "typescript": "^5.3.3"
   }

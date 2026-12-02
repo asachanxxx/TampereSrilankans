@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicLayout } from "@/components/layout/PublicLayout";
@@ -21,17 +21,11 @@ import {
 } from "@/components/ui/dialog";
 import { AlertCircle, CheckCircle2, Info, Loader2, Ticket, Trash2, PlusCircle, User, Users, UtensilsCrossed, ShieldCheck } from "lucide-react";
 import { TicketQRCode } from "@/components/events/TicketQRCode";
-import { useSession } from "@/state/session";
 import type { RegistrationFormData, RegistrationChild } from "@/models/registration";
 import type { Event } from "@/models/event";
 
 export default function EventRegisterPage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const guestParam = searchParams.get("guest") === "true";
-
-  const { currentUser } = useSession();
-  const isGuest = guestParam || !currentUser;
   const [event, setEvent] = useState<Event | null>(null);
   const [eventLoading, setEventLoading] = useState(true);
   const [eventNotFound, setEventNotFound] = useState(false);
@@ -39,8 +33,8 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
   const [ticketBaseUrl, setTicketBaseUrl] = useState("");
 
   const [formData, setFormData] = useState<RegistrationFormData>({
-    fullName: currentUser?.displayName || "",
-    email: currentUser?.email || "",
+    fullName: "",
+    email: "",
     whatsappNumber: "",
     spouseName: "",
     childrenUnder7Count: 0,
@@ -94,17 +88,6 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
 
 
 
-  // Keep form in sync when user profile loads
-  useEffect(() => {
-    if (!isGuest && currentUser) {
-      setFormData((prev) => ({
-        ...prev,
-        fullName: prev.fullName || currentUser.displayName || "",
-        email: prev.email || currentUser.email || "",
-      }));
-    }
-  }, [currentUser, isGuest]);
-
   if (eventLoading) {
     return (
       <PublicLayout>
@@ -131,7 +114,7 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
       return;
     }
 
-    if (isGuest && !formData.email) {
+    if (!formData.email) {
       showMsg("error", "Email Required", "Please provide your email address so we can send your ticket.");
       return;
     }
@@ -159,7 +142,6 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventId: params.id,
-          guest: isGuest,
           ...formData,
         }),
       });
@@ -248,11 +230,6 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
               )}
 
               <div className="flex gap-2 pt-1">
-                {!isGuest && (
-                  <Button asChild size="sm" className="flex-1">
-                    <Link href={`/me/events/${event!.id}`}>My Events</Link>
-                  </Button>
-                )}
                 <Button variant="outline" size="sm" className="flex-1" asChild>
                   <Link href={`/events/${params.id}`}>Back to Event</Link>
                 </Button>
@@ -273,11 +250,6 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
             {ticketUrl && (
               <Button asChild>
                 <Link href={ticketUrl}>View My Ticket</Link>
-              </Button>
-            )}
-            {!isGuest && (
-              <Button variant="outline" asChild>
-                <Link href={`/me/events/${event!.id}`}>My Events</Link>
               </Button>
             )}
             <Button variant="outline" asChild>
@@ -308,9 +280,7 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
             <CardDescription asChild>
               <div>
                 <p className="whitespace-pre-line text-sm text-muted-foreground">{event.description}</p>
-                {isGuest && (
-                  <p className="mt-2 text-xs text-muted-foreground italic">Registering as guest — no account required.</p>
-                )}
+                <p className="mt-2 text-xs text-muted-foreground italic">No account required.</p>
               </div>
             </CardDescription>
           </CardHeader>
@@ -386,9 +356,7 @@ export default function EventRegisterPage({ params }: { params: { id: string } }
                   <div className="space-y-2">
                     <Label htmlFor="email">
                       Email <span className="text-destructive">*</span>
-                      {isGuest && (
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">(ticket sent here)</span>
-                      )}
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">(ticket sent here)</span>
                     </Label>
                     <Input
                       id="email"

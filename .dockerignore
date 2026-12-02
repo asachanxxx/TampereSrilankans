@@ -12,3 +12,8 @@ event-ui/node_modules
 event-ui/.next
 backend/node_modules
 backend/dist
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example

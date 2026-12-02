@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { EventService } from '@backend/services/EventService';
-import { RegistrationRepository } from '@backend/repositories/RegistrationRepository';
 import { getCurrentUser } from '../../../../lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/events/[id]
@@ -13,20 +14,13 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = await createClient();
-    const eventService = new EventService(supabase);
-    const registrationRepo = new RegistrationRepository(supabase);
+    const db = getDb();
+    const eventService = new EventService(db);
     const user = await getCurrentUser();
 
     const eventId = params.id;
 
-    // Check if user is registered (for private event access)
-    let isRegistered = false;
-    if (user) {
-      isRegistered = await registrationRepo.isUserRegistered(user.id, eventId);
-    }
-
-    const event = await eventService.getEventById(eventId, user, isRegistered);
+    const event = await eventService.getEventById(eventId, user);
 
     if (!event) {
       return NextResponse.json(
@@ -54,8 +48,8 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = await createClient();
-    const eventService = new EventService(supabase);
+    const db = getDb();
+    const eventService = new EventService(db);
     const user = await getCurrentUser();
 
     const eventId = params.id;
@@ -87,8 +81,8 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = await createClient();
-    const eventService = new EventService(supabase);
+    const db = getDb();
+    const eventService = new EventService(db);
     const user = await getCurrentUser();
 
     const eventId = params.id;

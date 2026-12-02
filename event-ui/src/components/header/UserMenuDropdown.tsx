@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LogOut, Settings, CalendarDays, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,7 +15,6 @@ import { useSession } from "@/state/session";
 
 export function UserMenuDropdown() {
   const { profile, logout } = useSession();
-  const router = useRouter();
 
   if (!profile) return null;
 
@@ -29,7 +27,6 @@ export function UserMenuDropdown() {
 
   const handleLogout = async () => {
     await logout();
-    router.push("/");
   };
 
   return (
@@ -47,10 +44,6 @@ export function UserMenuDropdown() {
           <div>{profile.displayName}</div>
           <div className="text-xs font-normal text-muted-foreground">{profile.email}</div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer">
-          <Link href="/me">My Events</Link>
-        </DropdownMenuItem>
         {profile.role === "admin" && (
           <>
             <DropdownMenuSeparator />

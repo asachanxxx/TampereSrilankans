@@ -7,16 +7,13 @@ import { EventDetailHeader } from "@/components/events/EventDetailHeader";
 import { EventMetaRow } from "@/components/events/EventMetaRow";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/state/session";
-import { CheckCircle, Loader2, TicketX } from "lucide-react";
+import { Loader2, TicketX } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { Event } from "@/models/event";
 
 export default function EventDetailPage({ params }: { params: { id: string } }) {
-  const { currentUser, authStatus } = useSession();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isRegistered, setIsRegistered] = useState(false);
 
   useEffect(() => {
     fetch(`/api/events/${params.id}`)
@@ -25,14 +22,6 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
       .catch(() => setEvent(null))
       .finally(() => setLoading(false));
   }, [params.id]);
-
-  useEffect(() => {
-    if (authStatus !== "authenticated") return;
-    fetch(`/api/registrations?eventId=${params.id}`)
-      .then((r) => r.json())
-      .then(({ isRegistered }) => setIsRegistered(!!isRegistered))
-      .catch(() => {});
-  }, [authStatus, params.id]);
 
   if (loading) {
     return (
@@ -54,21 +43,6 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
 
   /** Render the registration action area for the sidebar/mobile card */
   const renderRegistrationContent = () => {
-    // Logged-in user who is already registered
-    if (currentUser && isRegistered) {
-      return (
-        <>
-          <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
-            <CheckCircle className="h-4 w-4" />
-            <span className="font-medium">You&apos;re registered for this event!</span>
-          </div>
-          <Button className="w-full" variant="outline" asChild>
-            <Link href={`/me/events/${event.id}`}>View My Ticket</Link>
-          </Button>
-        </>
-      );
-    }
-
     // Event is upcoming — registration not open yet
     if (isUpcoming) {
       return (
@@ -99,29 +73,13 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
 
     // Event is ongoing — show registration options
     if (isOngoing) {
-      if (currentUser) {
-        return (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Ready to join? Click below to register for this event.
-            </p>
-            <Button className="w-full" asChild>
-              <Link href={`/events/${params.id}/register`}>Register Here</Link>
-            </Button>
-          </>
-        );
-      }
-      // Unauthenticated — two options
       return (
         <>
           <p className="text-sm text-muted-foreground">
-            Sign in to register, or register without creating an account and receive your ticket by email.
+            Ready to join? No account is needed.
           </p>
-          <Button className="w-full hidden" asChild>
-            <Link href="/auth">Login to Register</Link>
-          </Button>
           <Button className="w-full" asChild>
-            <Link href={`/events/${params.id}/register?guest=true`}>Register Now</Link>
+            <Link href={`/events/${params.id}/register`}>Register Now</Link>
           </Button>
         </>
       );

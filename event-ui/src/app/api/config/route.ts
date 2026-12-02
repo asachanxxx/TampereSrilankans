@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { ConfigRepository } from '@backend/repositories/ConfigRepository';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/config
@@ -9,8 +11,8 @@ import { ConfigRepository } from '@backend/repositories/ConfigRepository';
  */
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const configRepo = new ConfigRepository(supabase);
+    const db = getDb();
+    const configRepo = new ConfigRepository(db);
     const config = await configRepo.getAllConfig();
     return NextResponse.json(config, {
       headers: { 'Cache-Control': 's-maxage=60, stale-while-revalidate=300' },

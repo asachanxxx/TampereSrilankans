@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { Db } from '../lib/db';
 import { AppUser } from '../../event-ui/src/models/user';
 import { Event, EventStatusId } from '../../event-ui/src/models/event';
 import { ProfileRepository } from '../repositories/ProfileRepository';
@@ -16,11 +16,11 @@ export class AdminService {
   private registrationRepo: RegistrationRepository;
   private ticketRepo: TicketRepository;
 
-  constructor(private supabase: SupabaseClient) {
-    this.profileRepo = new ProfileRepository(supabase);
-    this.eventRepo = new EventRepository(supabase);
-    this.registrationRepo = new RegistrationRepository(supabase);
-    this.ticketRepo = new TicketRepository(supabase);
+  constructor(private db: Db) {
+    this.profileRepo = new ProfileRepository(db);
+    this.eventRepo = new EventRepository(db);
+    this.registrationRepo = new RegistrationRepository(db);
+    this.ticketRepo = new TicketRepository(db);
   }
 
   /**
@@ -37,41 +37,6 @@ export class AdminService {
   async getUserById(userId: string, requestingUser: AppUser | null): Promise<AppUser | null> {
     requireAdmin(requestingUser);
     return this.profileRepo.getProfileById(userId);
-  }
-
-  /**
-   * Update user role (admin only)
-   */
-  async updateUserRole(
-    userId: string,
-    newRole: 'user' | 'member' | 'moderator' | 'organizer' | 'admin',
-    requestingUser: AppUser | null
-  ): Promise<AppUser> {
-    requireAdmin(requestingUser);
-
-    // Prevent admin from demoting themselves
-    if (userId === requestingUser!.id && newRole !== 'admin') {
-      throw new Error('You cannot change your own role');
-    }
-
-    return this.profileRepo.updateProfile(userId, { role: newRole });
-  }
-
-  /**
-   * Update user profile (name and/or role) - admin only
-   */
-  async updateUserProfile(
-    userId: string,
-    updates: { displayName?: string; role?: 'user' | 'member' | 'moderator' | 'organizer' | 'admin' },
-    requestingUser: AppUser | null
-  ): Promise<AppUser> {
-    requireAdmin(requestingUser);
-
-    if (updates.role && userId === requestingUser!.id && updates.role !== 'admin') {
-      throw new Error('You cannot change your own role');
-    }
-
-    return this.profileRepo.updateProfile(userId, updates);
   }
 
   /**
@@ -171,22 +136,6 @@ export class AdminService {
       eventsByStatus,
       eventsByCategory,
     };
-  }
-
-  /**
-   * Delete user (admin only)
-   * This will cascade delete their registrations and tickets
-   */
-  async deleteUser(userId: string, requestingUser: AppUser | null): Promise<void> {
-    requireAdmin(requestingUser);
-
-    // Prevent admin from deleting themselves
-    if (userId === requestingUser!.id) {
-      throw new Error('You cannot delete yourself');
-    }
-
-    // Delete profile (this should cascade to registrations/tickets via DB constraints)
-    await this.profileRepo.deleteProfile(userId);
   }
 
   /**

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { AdminService } from '@backend/services/AdminService';
 import { requireAdmin } from '../../../../lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/stats
@@ -10,8 +12,8 @@ import { requireAdmin } from '../../../../lib/auth';
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAdmin();
-    const supabase = await createClient();
-    const adminService = new AdminService(supabase);
+    const db = getDb();
+    const adminService = new AdminService(db);
 
     const stats = await adminService.getPlatformStatistics(user);
     return NextResponse.json(stats, { status: 200 });

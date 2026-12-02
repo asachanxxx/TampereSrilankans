@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@backend/lib/supabase/server';
+import { getDb } from '@backend/lib/db';
 import { RegistrationRepository } from '@backend/repositories/RegistrationRepository';
 import { requireOrganizer } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/events/[id]/attendees
@@ -16,8 +18,8 @@ export async function GET(
     await requireOrganizer();
 
     // Use admin client to bypass RLS (staff reading all registrations)
-    const supabase = createAdminClient();
-    const repo = new RegistrationRepository(supabase);
+    const db = getDb();
+    const repo = new RegistrationRepository(db);
 
     const registrations = await repo.getEventRegistrations(params.id);
 
