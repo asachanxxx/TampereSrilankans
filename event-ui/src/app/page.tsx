@@ -133,6 +133,37 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Events */}
+      <section id="events" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 lg:px-8">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-1">
+              <span className="eyebrow">Community calendar</span>
+              <h2 className="font-display text-headline-sm text-foreground lg:text-headline-lg">Events</h2>
+            </div>
+            <RatingSortDropdown value={sortBy} onChange={setSortBy} />
+          </div>
+
+          <CategoryFilterPills
+            selectedCategory={selectedCategory}
+            onCategoryChange={setSelectedCategory}
+          />
+
+          {eventsLoading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Loading events" />
+            </div>
+          ) : filteredEvents.length > 0 ? (
+            <EventListGrid events={filteredEvents} />
+          ) : (
+            <EmptyState
+              title="No events found"
+              description="Try adjusting your filters to see more events."
+            />
+          )}
+        </div>
+      </section>
+
       {/* About (generic wording, details on /about) */}
       <section id="about" className="border-y bg-surface-low py-16">
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
@@ -183,37 +214,6 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Events */}
-      <section id="events" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 lg:px-8">
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="flex flex-col gap-1">
-              <span className="eyebrow">Community calendar</span>
-              <h2 className="font-display text-headline-sm text-foreground lg:text-headline-lg">Events</h2>
-            </div>
-            <RatingSortDropdown value={sortBy} onChange={setSortBy} />
-          </div>
-
-          <CategoryFilterPills
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-          />
-
-          {eventsLoading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Loading events" />
-            </div>
-          ) : filteredEvents.length > 0 ? (
-            <EventListGrid events={filteredEvents} />
-          ) : (
-            <EmptyState
-              title="No events found"
-              description="Try adjusting your filters to see more events."
-            />
-          )}
         </div>
       </section>
     </PublicLayout>
