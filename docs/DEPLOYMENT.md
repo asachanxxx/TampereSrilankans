@@ -358,10 +358,10 @@ Times are entered and shown in Finnish time (Europe/Helsinki). The form uses the
 time zone, so enter times on a computer set to Finnish time.
 
 **Registration form.** Each event has a **Registration form** dropdown in the event form. New
-events get **Default**: name, email, WhatsApp, the tick box "I moved to Finland in 2025 or later",
+events get **Default**: name, email, WhatsApp, the tick box "I moved to Finland in June 2025 or later",
 spouse, children and data consent. Answers without their own database column (like the
 "moved to Finland" tick box) are "extra answers"; they show under each person in the event's
-**Attendees** tab ("Moved to Finland 2025 or later: Yes/No"). Registrations made before a question
+**Attendees** tab ("Moved to Finland June 2025 or later: Yes/No"). Registrations made before a question
 existed do not show it.
 
 A new form design is added in code, not in the admin pages: copy `event-ui/src/forms/default/`,

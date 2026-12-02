@@ -57,7 +57,7 @@ Site looks old after a deploy: **Ctrl+F5**. Running image:
 ## Events: "to be confirmed" and forms (Admin > event > Edit details)
 
 - Tick **Date not fixed yet** (month only), **Time not fixed yet**, **Price not fixed yet**; empty place = "To be confirmed".
-- **Registration form** dropdown: Default (includes "I moved to Finland in 2025 or later"). Extra answers show in the Attendees tab.
+- **Registration form** dropdown: Default (includes "I moved to Finland in June 2025 or later"). Extra answers show in the Attendees tab.
 - New form design = code change in `event-ui/src/forms/` (README there), then deploy.
 
 ## Open the Keycloak admin console

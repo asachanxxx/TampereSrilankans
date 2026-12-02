@@ -14,9 +14,9 @@ import type { RegistrationFormProps } from "../types";
  * "Default" registration form design: personal details, family details
  * (children names and ages), hidden meal preferences, and data consent.
  * Answers go to their own columns in event_registrations, except the
- * "moved to Finland in 2025 or later" tick box, which goes in extraAnswers.
+ * "moved to Finland in June 2025 or later" tick box, which goes in extraAnswers.
  */
-const MOVED_TO_FINLAND_2025 = "Moved to Finland 2025 or later";
+const MOVED_TO_FINLAND_2025 = "Moved to Finland June 2025 or later";
 
 export function DefaultRegistrationForm({
   childrenAgeThreshold,
@@ -141,7 +141,7 @@ export function DefaultRegistrationForm({
             disabled={loading}
           />
           <Label htmlFor="movedToFinland2025" className="cursor-pointer leading-relaxed">
-            I moved to Finland in 2025 or later
+            I moved to Finland in June 2025 or later
           </Label>
         </div>
       </section>
