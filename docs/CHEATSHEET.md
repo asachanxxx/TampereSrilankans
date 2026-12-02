@@ -36,11 +36,13 @@ kubectl -n tampere-site rollout restart statefulset/postgres
 ## Deploy a new version
 
 ```bash
-# PC, repo root (use the next number, current is 2)
-docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:3 .
-docker push ghcr.io/asachanxxx/tampere-site:3
+# PC, repo root (use the next number, current is 6; history in DEPLOYMENT.md 7.1)
+docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:7 .
+docker push ghcr.io/asachanxxx/tampere-site:7
 # PC: change the tag in deploy/k8s/30-website.yaml, commit, push
 ```
+
+Run any new `deploy/db/00X_*.sql` **before** the server step (see "Database updates").
 
 ```bash
 # Server
@@ -48,6 +50,15 @@ cd ~/tampere-site && git pull && kubectl apply -f deploy/k8s/30-website.yaml && 
 ```
 
 PC login to GitHub packages (once): `docker login ghcr.io -u asachanxxx`, paste the write:packages token at `Password:`.
+
+Site looks old after a deploy: **Ctrl+F5**. Running image:
+`kubectl -n tampere-site get deploy website -o jsonpath='{.spec.template.spec.containers[0].image}'`
+
+## Events: "to be confirmed" and forms (Admin > event > Edit details)
+
+- Tick **Date not fixed yet** (month only), **Time not fixed yet**, **Price not fixed yet**; empty place = "To be confirmed".
+- **Registration form** dropdown: Default (includes "I moved to Finland in 2025 or later"). Extra answers show in the Attendees tab.
+- New form design = code change in `event-ui/src/forms/` (README there), then deploy.
 
 ## Open the Keycloak admin console
 

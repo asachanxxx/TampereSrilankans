@@ -98,13 +98,13 @@ At the `Password:` prompt, paste the token and press Enter. Docker remembers the
 
 ### 3.2 Build and push the image (PC)
 
-Run in the repo folder (the root, not `event-ui/`). `N` is the version number; the current version
-is `2`, so the next one is `3`.
+Run in the repo folder (the root, not `event-ui/`). The number is the version; the current version
+is `6`, so the next one is `7` (see the history in 7.1).
 
 ```bash
 # PC, in the repo root
-docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:3 .
-docker push ghcr.io/asachanxxx/tampere-site:3
+docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:7 .
+docker push ghcr.io/asachanxxx/tampere-site:7
 ```
 
 No settings or secrets are baked into the image; they are given at run time. So the same image
@@ -341,6 +341,33 @@ Event status:
 | Ticket Closed | No new registrations |
 | Archive | Hidden |
 
+**Not decided yet? Use "to be confirmed".** In the event form (Add event, or the event's
+**Edit details** tab):
+
+| Tick / leave empty | The public site shows |
+|---|---|
+| **Date not fixed yet** (pick only the month) | "May 2027 · date to be confirmed"; cards "May 2027 · TBC" |
+| **Time not fixed yet** (also automatic when the date is not fixed) | Time: "To be confirmed" |
+| **Price not fixed yet** | Cards: "Price to be confirmed"; payment messages say the amount is "to be confirmed" |
+| Place left empty | Location: "To be confirmed" |
+
+Untick and fill in the real value when it is known, then **Save changes**. Do not send payment
+messages while the price is not fixed.
+
+Times are entered and shown in Finnish time (Europe/Helsinki). The form uses the computer's own
+time zone, so enter times on a computer set to Finnish time.
+
+**Registration form.** Each event has a **Registration form** dropdown in the event form. New
+events get **Default**: name, email, WhatsApp, the tick box "I moved to Finland in 2025 or later",
+spouse, children and data consent. Answers without their own database column (like the
+"moved to Finland" tick box) are "extra answers"; they show under each person in the event's
+**Attendees** tab ("Moved to Finland 2025 or later: Yes/No"). Registrations made before a question
+existed do not show it.
+
+A new form design is added in code, not in the admin pages: copy `event-ui/src/forms/default/`,
+change it, and add it to `event-ui/src/forms/registry.ts` and `components.ts` (see
+`event-ui/src/forms/README.md`). After the next deploy it appears in the dropdown.
+
 ### 6.1 Images
 
 Signed in as `admin`: **Admin > Images > Upload images**. JPG, PNG or WebP, at most 5 MB each.
@@ -361,11 +388,11 @@ The files are on the disk `website-uploads` (1Gi), mounted at `/app/uploads` in 
 
    ```bash
    # PC, in the repo root
-   docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:3 .
-   docker push ghcr.io/asachanxxx/tampere-site:3
+   docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:7 .
+   docker push ghcr.io/asachanxxx/tampere-site:7
    ```
 
-2. **PC**: in `deploy/k8s/30-website.yaml` change `image: ghcr.io/asachanxxx/tampere-site:2` to `:3`.
+2. **PC**: in `deploy/k8s/30-website.yaml` change `image: ghcr.io/asachanxxx/tampere-site:6` to `:7`.
    Commit and push to `feat/postgres-keycloak`.
 
 3. **Server**:
@@ -395,6 +422,36 @@ needs it; each is safe to run again and keeps all data):
 # Server, in ~/tampere-site after git pull
 kubectl -n tampere-site exec -i statefulset/postgres -- psql -U postgres -d tampere -v ON_ERROR_STOP=1 < deploy/db/003_registration_forms.sql
 ```
+
+If `kubectl apply` complains about `rollingUpdate` (only when an old Deployment is switched to
+the `Recreate` strategy), remove the old setting and apply again:
+
+```bash
+# Server
+kubectl -n tampere-site patch deploy website --type=json -p '[{"op":"remove","path":"/spec/strategy/rollingUpdate"}]'
+```
+
+### 7.1 History
+
+Website images (`ghcr.io/asachanxxx/tampere-site:<N>`):
+
+| N | Contents |
+|---|---|
+| 1 | First version on the server (PostgreSQL + Keycloak instead of Supabase) |
+| 2 | Admin: add and edit events with prices and payment details |
+| 3 | New design of the public site and app shell |
+| 4 | Home image: dancers with both flags (built, not deployed alone; included in 5) |
+| 5 | About page image (Tammerkoski); date/time "to be confirmed"; times in Finnish time; Admin > Images uploads; registration form designs per event |
+| 6 | "Our mission" image on the home page; "moved to Finland in 2025 or later" tick box; price "to be confirmed"; Events section above About on the home page |
+
+Database updates run on the live server:
+
+| File | Run on |
+|---|---|
+| `deploy/db/002_event_tbc.sql` | 2026-12-02 (before image 5) |
+| `deploy/db/003_registration_forms.sql` | 2026-12-02 (before image 5) |
+
+When you run a new database update or deploy a new image, add a line here.
 
 ---
 
@@ -615,6 +672,26 @@ It ran out of memory (limit 768Mi). Check `free -h` and `kubectl top pods -n tam
 
 **A staff member signs in but sees no staff pages.**
 They have no realm role, or a client role instead of a realm role. See 5.2 step 3.
+
+**Staff sign-in shows "Invalid parameter: redirect_uri".**
+The Keycloak client does not know the website address. In the Keycloak admin console (5.1),
+realm **tampere** > **Clients** > `tampere-site`: set **Valid redirect URIs** to
+`https://www.tamperesrilankans.fi/*`, **Valid post logout redirect URIs** to
+`https://www.tamperesrilankans.fi/*` and **Web origins** to `https://www.tamperesrilankans.fi`,
+then **Save**.
+
+**Chrome says "Not secure" but an incognito window shows a valid certificate.**
+Chrome remembers an old connection from before the real certificate. Close all Chrome windows
+and open it again, or clear the site data (padlock icon > Site settings > Delete data), or open
+`chrome://net-internals/#sockets` and press **Flush socket pools**.
+
+**`postgres-backups` disk shows `Pending`.**
+Normal until the first backup has run. The disk is created when the backup job first uses it
+(daily at 03:00, or run one now, 8.2).
+
+**After a deploy the site still looks old.**
+The browser keeps the old page. Press **Ctrl+F5**. Check the running image with
+`kubectl -n tampere-site get deploy website -o jsonpath='{.spec.template.spec.containers[0].image}'`.
 
 **I changed the realm file or `001_init.sql` and nothing happened.**
 Both are used only on the first start with an empty database. Make the change in the Keycloak
