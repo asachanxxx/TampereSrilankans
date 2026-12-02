@@ -132,7 +132,11 @@ export class EventRepository {
     if (event.description !== undefined) row.description = event.description;
     if (event.aboutSectionTitle !== undefined) row.about_section_title = event.aboutSectionTitle;
     if (event.organizerName !== undefined) row.organizer_name = event.organizerName;
-    
+    if (event.paymentInstructions !== undefined) {
+      row.payment_instructions =
+        event.paymentInstructions === null ? null : JSON.stringify(event.paymentInstructions);
+    }
+
     return row;
   }
 }

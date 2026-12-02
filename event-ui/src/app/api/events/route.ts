@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     console.error('POST /api/events error:', error);
     return NextResponse.json(
       { error: error.message || 'Failed to create event' },
-      { status: error.message?.includes('admin') ? 403 : error.message?.includes('Validation') ? 400 : 500 }
+      { status: error.message?.includes('admin') ? 403 : (error.name === 'ValidationError' || error.message?.includes('Validation')) ? 400 : 500 }
     );
   }
 }

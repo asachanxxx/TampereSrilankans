@@ -86,6 +86,7 @@ export class EventValidator {
 
     // Validate dates
     this.validateDates(event.eventDate, event.startAt, event.endAt);
+    this.validatePayment(event.paymentInstructions);
 
     // Validate ratings if provided
     if (event.ratingAverage !== undefined) {
@@ -140,6 +141,7 @@ export class EventValidator {
       // If any date field is being updated, validate the combination
       this.validateDates(updates.eventDate, updates.startAt, updates.endAt);
     }
+    this.validatePayment(updates.paymentInstructions);
 
     if (updates.ratingAverage !== undefined) {
       if (updates.ratingAverage < 0 || updates.ratingAverage > 5) {
@@ -150,6 +152,32 @@ export class EventValidator {
     if (updates.ratingCount !== undefined) {
       if (updates.ratingCount < 0) {
         throw new ValidationError('Rating count cannot be negative', 'ratingCount');
+      }
+    }
+  }
+
+  /**
+   * Validate payment details (prices and bank account), if given
+   */
+  private static validatePayment(p: Event['paymentInstructions']): void {
+    if (p === undefined || p === null) return;
+    if (typeof p !== 'object' || Array.isArray(p)) {
+      throw new ValidationError('Invalid payment details', 'paymentInstructions');
+    }
+    const money = ['amountPerPerson', 'adultTicketPrice', 'childTicketPrice'] as const;
+    for (const k of money) {
+      const v = p[k];
+      if (v !== undefined && (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 10000)) {
+        throw new ValidationError(`${k} must be a number from 0 to 10000`, 'paymentInstructions');
+      }
+    }
+    if (!Number.isInteger(p.paymentDeadlineDays) || p.paymentDeadlineDays < 0 || p.paymentDeadlineDays > 365) {
+      throw new ValidationError('Payment deadline must be 0 to 365 days', 'paymentInstructions');
+    }
+    for (const k of ['bankName', 'iban', 'accountHolder', 'currency', 'referenceFormat', 'notes'] as const) {
+      const v = p[k];
+      if (v !== undefined && (typeof v !== 'string' || v.length > 2000)) {
+        throw new ValidationError(`${k} must be text`, 'paymentInstructions');
       }
     }
   }

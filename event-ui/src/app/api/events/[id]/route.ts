@@ -65,7 +65,7 @@ export async function PUT(
       { 
         status: error.message?.includes('admin') ? 403 
           : error.message?.includes('not found') ? 404 
-          : error.message?.includes('Validation') ? 400 
+          : (error.name === 'ValidationError' || error.message?.includes('Validation')) ? 400 
           : 500 
       }
     );
