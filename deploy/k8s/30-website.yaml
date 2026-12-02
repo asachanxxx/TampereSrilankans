@@ -43,7 +43,7 @@ spec:
             claimName: website-uploads
       containers:
         - name: website
-          image: ghcr.io/asachanxxx/tampere-site:4
+          image: ghcr.io/asachanxxx/tampere-site:5
           ports:
             - name: http
               containerPort: 3000
