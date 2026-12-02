@@ -12,6 +12,7 @@ on the server with `kubectl create secret` (DEPLOYMENT.md section 4).
 - Certificate: Let's Encrypt `letsencrypt-prod`
 - Memory limits: website 512Mi, Keycloak 768Mi, PostgreSQL 512Mi, backup job 256Mi
 - Backups: daily at 03:00, both databases, kept 14 days on the disk `postgres-backups`
+- Uploaded images (Admin > Images): disk `website-uploads` (1Gi), **not** backed up
 
 | File | Contents |
 |---|---|

@@ -341,6 +341,18 @@ Event status:
 | Ticket Closed | No new registrations |
 | Archive | Hidden |
 
+### 6.1 Images
+
+Signed in as `admin`: **Admin > Images > Upload images**. JPG, PNG or WebP, at most 5 MB each.
+Each image gets a random name; **Copy address** gives the full public address
+(`https://www.tamperesrilankans.fi/uploads/<name>.jpg`) to paste where the image is needed.
+Anyone can open that address; only admins can upload, list or delete. **Delete** asks first and
+cannot be undone; browsers that already loaded the image may keep showing it from their cache.
+
+The files are on the disk `website-uploads` (1Gi), mounted at `/app/uploads` in the website pod
+(`UPLOAD_DIR`). They are **not** in the nightly backup (8.1); copy them off by hand (cheat sheet,
+"Images"). Locally they go to `event-ui/uploads/` (ignored by git).
+
 ---
 
 ## 7. Deploy a new version
@@ -363,7 +375,8 @@ Event status:
    cd ~/tampere-site && git pull && kubectl apply -f deploy/k8s/30-website.yaml && kubectl -n tampere-site rollout status deploy/website
    ```
 
-The old version keeps running until the new one is ready. To go back, put the old number in
+The old version is stopped before the new one starts (the uploads disk can only be used by one
+pod), so the site is down for a few seconds. To go back, put the old number in
 `30-website.yaml` and repeat step 3.
 
 Changes to the database schema (`deploy/db/`) are **not** applied by this. The schema only runs on
@@ -379,6 +392,8 @@ the database shell (cheat sheet).
 The CronJob `postgres-backup` runs every day at 03:00 (server time). It runs `pg_dump` for the
 databases `tampere` and `keycloak` and writes `tampere-YYYY-MM-DD.dump` and
 `keycloak-YYYY-MM-DD.dump` to the disk `postgres-backups`. Files older than 14 days are deleted.
+
+Images uploaded on **Admin > Images** (disk `website-uploads`) are **not** backed up (6.1).
 
 The backups are on the **same server** as the data. If the server or namespace is lost, they are
 lost too. Copy them to your PC regularly (8.3).

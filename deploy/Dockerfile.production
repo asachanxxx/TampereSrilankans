@@ -44,6 +44,10 @@ COPY --from=builder /app/event-ui/.next/standalone ./
 COPY --from=builder /app/event-ui/.next/static ./.next/static
 COPY --from=builder /app/event-ui/public ./public
 
+# Images uploaded on the admin Images page. In k8s a volume is mounted here (30-website.yaml).
+ENV UPLOAD_DIR=/app/uploads
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

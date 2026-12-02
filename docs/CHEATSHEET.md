@@ -101,6 +101,17 @@ scp 'operiq-test:~/tampere-backups/*' .
 
 Restore: see DEPLOYMENT.md section 8.4.
 
+## Images
+
+Upload: sign in as `admin`, **Admin > Images > Upload images** (JPG, PNG, WebP, max 5 MB), then
+**Copy address**. Files live on the disk `website-uploads`, at `/app/uploads` in the website pod.
+They are **not** in the nightly backup. Copy them off (Server, not yet tested):
+
+```bash
+kubectl -n tampere-site exec deploy/website -- ls -l /app/uploads                     # list
+mkdir -p ~/tampere-uploads && kubectl -n tampere-site cp "$(kubectl -n tampere-site get pod -l app=website -o jsonpath='{.items[0].metadata.name}')":/app/uploads ~/tampere-uploads
+```
+
 ## Memory and disk (Server)
 
 ```bash

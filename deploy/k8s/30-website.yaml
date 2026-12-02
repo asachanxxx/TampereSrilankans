@@ -1,4 +1,17 @@
 # The website. Image tag is set in README.md step 1; change it here when you push a new one.
+# Images uploaded on the admin Images page. NOT included in the nightly backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: website-uploads
+  namespace: tampere-site
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,6 +19,9 @@ metadata:
   namespace: tampere-site
 spec:
   replicas: 1
+  # The uploads disk can only be used by one pod at a time: stop the old pod before starting the new one.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: website
@@ -20,6 +36,11 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000   # the image's "node" user
+        fsGroup: 1000     # lets that user write to the uploads disk
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: website-uploads
       containers:
         - name: website
           image: ghcr.io/asachanxxx/tampere-site:4
@@ -39,6 +60,11 @@ spec:
               valueFrom: { secretKeyRef: { name: tampere-keycloak, key: CLIENT_SECRET } }
             - name: SESSION_SECRET
               valueFrom: { secretKeyRef: { name: tampere-site, key: SESSION_SECRET } }
+            - name: UPLOAD_DIR
+              value: /app/uploads
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
           readinessProbe:
             httpGet: { path: /api/config, port: http }
             periodSeconds: 10

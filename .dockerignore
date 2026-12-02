@@ -17,3 +17,6 @@ backend/dist
 **/.env
 **/.env.*
 !**/.env.example
+
+# Uploaded images (local development; never in the image)
+event-ui/uploads
