@@ -388,11 +388,11 @@ The files are on the disk `website-uploads` (1Gi), mounted at `/app/uploads` in 
 
    ```bash
    # PC, in the repo root
-   docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:7 .
-   docker push ghcr.io/asachanxxx/tampere-site:7
+   docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:9 .
+   docker push ghcr.io/asachanxxx/tampere-site:9
    ```
 
-2. **PC**: in `deploy/k8s/30-website.yaml` change `image: ghcr.io/asachanxxx/tampere-site:6` to `:7`.
+2. **PC**: in `deploy/k8s/30-website.yaml` change `image: ghcr.io/asachanxxx/tampere-site:8` to `:9`.
    Commit and push to `feat/postgres-keycloak`.
 
 3. **Server**:
@@ -443,6 +443,8 @@ Website images (`ghcr.io/asachanxxx/tampere-site:<N>`):
 | 4 | Home image: dancers with both flags (built, not deployed alone; included in 5) |
 | 5 | About page image (Tammerkoski); date/time "to be confirmed"; times in Finnish time; Admin > Images uploads; registration form designs per event |
 | 6 | "Our mission" image on the home page; "moved to Finland in 2025 or later" tick box; price "to be confirmed"; Events section above About on the home page |
+| 7 | Default registration form: "I moved to Finland in June 2025 or later" |
+| 8 | Admin: My Tickets tab in Event Mgmt; confirm before Send Payment Details and stage changes |
 
 Database updates run on the live server:
 

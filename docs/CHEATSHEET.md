@@ -36,9 +36,9 @@ kubectl -n tampere-site rollout restart statefulset/postgres
 ## Deploy a new version
 
 ```bash
-# PC, repo root (use the next number, current is 7; history in DEPLOYMENT.md 7.1)
-docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:8 .
-docker push ghcr.io/asachanxxx/tampere-site:8
+# PC, repo root (use the next number, current is 8; history in DEPLOYMENT.md 7.1)
+docker build -f deploy/Dockerfile.production -t ghcr.io/asachanxxx/tampere-site:9 .
+docker push ghcr.io/asachanxxx/tampere-site:9
 # PC: change the tag in deploy/k8s/30-website.yaml, commit, push
 ```
 
