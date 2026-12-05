@@ -185,6 +185,7 @@ export function EventManagementMyTicketsTab({ eventId, currentUserId, paymentIns
   }, [tickets, search, stageFilter]);
 
   const handlePaymentSent = async (ticketId: string) => {
+    if (!window.confirm("Mark this ticket as Payment Sent?")) return;
     setActionLoading(ticketId);
     try {
       const res = await fetch(`/api/tickets/${ticketId}/payment-sent`, { method: "PATCH" });

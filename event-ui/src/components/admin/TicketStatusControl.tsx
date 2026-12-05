@@ -30,6 +30,9 @@ export function TicketStatusControl({ eventId, ticket, onUpdated, disabled }: Pr
 
   const handleStageClick = async (targetStage: TicketStage) => {
     if (targetStage === currentStage || saving || disabled) return;
+    const fromLabel = STAGES.find((s) => s.stage === currentStage)?.label ?? currentStage;
+    const toLabel = STAGES.find((s) => s.stage === targetStage)?.label ?? targetStage;
+    if (!window.confirm(`Change ${ticket.ticketNumber} from "${fromLabel}" to "${toLabel}"?`)) return;
     setSaving(true);
     setError(null);
     try {

@@ -65,12 +65,21 @@ export default function EventManagementPage() {
 
       <div className="p-4 md:p-6">
         {isAdmin ? (
-          /* Admin: Attendees + All Tickets */
-          <Tabs defaultValue="attendees">
+          /* Admin: My Tickets + All Tickets + Attendees */
+          <Tabs defaultValue="my-tickets">
             <TabsList className="mb-4">
-              <TabsTrigger value="attendees">Attendees</TabsTrigger>
+              <TabsTrigger value="my-tickets">My Tickets</TabsTrigger>
               <TabsTrigger value="tickets">All Tickets</TabsTrigger>
+              <TabsTrigger value="attendees">Attendees</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="my-tickets">
+              <EventManagementMyTicketsTab
+                eventId={selectedEvent.id}
+                currentUserId={profile.id}
+                paymentInstructions={selectedEvent.paymentInstructions}
+              />
+            </TabsContent>
 
             <TabsContent value="attendees">
               <EventManagementAttendeesTab
